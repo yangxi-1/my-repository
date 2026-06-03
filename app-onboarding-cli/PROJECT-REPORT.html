@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>App Onboarding CLI — 项目报告</title>
+<style>
+  :root { --bg: #0d1117; --fg: #c9d1d9; --accent: #58a6ff; --green: #3fb950; --red: #f85149; --yellow: #d29922; --border: #30363d; --card: #161b22; --code-bg: #1c2128; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; background: var(--bg); color: var(--fg); line-height: 1.7; padding: 2rem; max-width: 1100px; margin: 0 auto; }
+  h1 { color: #fff; font-size: 2rem; border-bottom: 2px solid var(--accent); padding-bottom: 0.5rem; margin-bottom: 1rem; }
+  h2 { color: var(--accent); font-size: 1.4rem; margin-top: 2rem; margin-bottom: 0.8rem; }
+  h3 { color: #8b949e; font-size: 1.1rem; margin-top: 1.4rem; margin-bottom: 0.5rem; }
+  p, li { margin-bottom: 0.4rem; }
+  ul { padding-left: 1.5rem; }
+  a { color: var(--accent); text-decoration: none; }
+  code { background: var(--code-bg); padding: 0.15rem 0.4rem; border-radius: 4px; font-size: 0.9em; color: #e6edf3; }
+  pre { background: var(--code-bg); padding: 1rem; border-radius: 8px; overflow-x: auto; font-size: 0.85rem; margin: 0.8rem 0; border: 1px solid var(--border); }
+  table { width: 100%; border-collapse: collapse; margin: 0.8rem 0; font-size: 0.9rem; }
+  th, td { padding: 0.6rem 0.8rem; text-align: left; border-bottom: 1px solid var(--border); }
+  th { background: var(--card); color: var(--accent); font-weight: 600; }
+  tr:hover { background: var(--card); }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 1.2rem; margin: 0.8rem 0; }
+  .badge { display: inline-block; padding: 0.15rem 0.6rem; border-radius: 12px; font-size: 0.75rem; font-weight: 600; }
+  .badge-green { background: #23312d; color: var(--green); }
+  .badge-yellow { background: #2d2a1d; color: var(--yellow); }
+  .badge-red { background: #2d1b1e; color: var(--red); }
+  .badge-blue { background: #1b2634; color: var(--accent); }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin: 1rem 0; }
+  .stat { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 1rem; text-align: center; }
+  .stat-value { font-size: 2rem; font-weight: 700; color: #fff; }
+  .stat-label { color: #8b949e; font-size: 0.85rem; }
+  .tree { font-family: 'Cascadia Code', 'Fira Code', monospace; font-size: 0.85rem; line-height: 1.6; }
+  .flow-diagram { background: var(--code-bg); padding: 1.5rem; border-radius: 8px; text-align: center; margin: 1rem 0; border: 1px solid var(--border); }
+  .flow-diagram .box { display: inline-block; border: 1px solid var(--accent); border-radius: 6px; padding: 0.3rem 0.8rem; margin: 0.2rem; color: var(--accent); font-size: 0.85rem; }
+  .flow-diagram .arrow { color: #8b949e; margin: 0 0.3rem; }
+  .section-divider { border: none; border-top: 1px solid var(--border); margin: 2rem 0; }
+  .footer { text-align: center; color: #8b949e; font-size: 0.8rem; margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+</style>
+</head>
+<body>
+
+<h1>📦 App Onboarding CLI — 项目报告</h1>
+<p style="color:#8b949e">Package: <code>@devx/app-onboarding-cli@0.1.0</code> &nbsp;|&nbsp; 日期: 2026-05-14 &nbsp;|&nbsp; 作者: Xiyang</p>
+
+<!-- ============ 概览统计 ============ -->
+<h2>📊 项目概览</h2>
+<div class="stats">
+  <div class="stat"><div class="stat-value">28</div><div class="stat-label">源码文件</div></div>
+  <div class="stat"><div class="stat-value">2,720</div><div class="stat-label">源码行数</div></div>
+  <div class="stat"><div class="stat-value">20</div><div class="stat-label">测试文件</div></div>
+  <div class="stat"><div class="stat-value">94</div><div class="stat-label">测试用例 (全部通过 ✅)</div></div>
+  <div class="stat"><div class="stat-value">15</div><div class="stat-label">CLI 命令</div></div>
+  <div class="stat"><div class="stat-value">8</div><div class="stat-label">依赖包</div></div>
+</div>
+
+<!-- ============ 架构 ============ -->
+<h2>🏗️ 架构设计</h2>
+<div class="card">
+<pre class="tree">
+app-onboarding-cli/
+├── src/
+│   ├── index.ts                  ← 入口：CLI 初始化、认证、命令注册
+│   ├── types/index.ts            ← 统一类型定义 (155 行)
+│   ├── api/
+│   │   ├── client.ts             ← IApiClient 接口定义 (77 行)
+│   │   ├── mock-client.ts        ← 内存 Mock 实现 (461 行)
+│   │   └── http-client.ts        ← 真实 HTTP 实现 (442 行)
+│   ├── auth/
+│   │   └── azure-auth.ts         ← Azure AD 认证 (102 行)
+│   ├── commands/
+│   │   ├── create.ts             ← 创建应用
+│   │   ├── status.ts             ← 查看状态
+│   │   ├── list.ts               ← 列出应用
+│   │   ├── rings.ts              ← Ring 拓扑可视化
+│   │   ├── publish.ts            ← 发布到 Ring
+│   │   ├── watch.ts              ← 自动刷新状态
+│   │   ├── next.ts               ← 智能推荐下一步
+│   │   ├── clone.ts              ← 克隆已有应用
+│   │   ├── upload-doc.ts         ← 上传设计文档
+│   │   ├── configure/            ← 配置子命令组
+│   │   │   ├── basic-info.ts
+│   │   │   ├── team-service.ts
+│   │   │   ├── runtime.ts
+│   │   │   └── repo.ts
+│   │   ├── gate/                 ← Gate 审核子命令组
+│   │   │   ├── submit.ts         ← 提交审核 (含批量模式)
+│   │   │   └── perf-scale.ts     ← PerfScale 请求
+│   │   └── auth/
+│   │       └── index.ts          ← login/logout/whoami
+│   ├── ui/
+│   │   ├── formatter.ts          ← 输出渲染 (text/json/table)
+│   │   └── prompts.ts            ← 交互式提示
+│   └── utils/
+│       ├── globals.ts            ← 全局选项处理
+│       └── exit-codes.ts         ← 退出码常量
+└── 测试文件 (20 个, 1627 行, 94 用例)
+</pre>
+</div>
+
+<!-- ============ 命令清单 ============ -->
+<h2>⌨️ 命令清单</h2>
+<table>
+  <tr><th>命令</th><th>描述</th><th>关键参数</th><th>模式</th></tr>
+  <tr><td><code>devx app create [name]</code></td><td>创建新应用</td><td><code>--model B2|D</code> <code>--description</code></td><td>交互/非交互</td></tr>
+  <tr><td><code>devx app status &lt;id&gt;</code></td><td>查看 Onboarding 状态</td><td>—</td><td>两种</td></tr>
+  <tr><td><code>devx app list</code></td><td>列出所有应用</td><td><code>--keyword</code></td><td>两种</td></tr>
+  <tr><td><code>devx app configure basic-info &lt;id&gt;</code></td><td>配置基本信息</td><td><code>--description</code> <code>--scenario</code></td><td>交互/非交互</td></tr>
+  <tr><td><code>devx app configure team-service &lt;id&gt;</code></td><td>配置团队/服务</td><td><code>--service-tree-id</code> <code>--icm-team</code></td><td>交互/非交互</td></tr>
+  <tr><td><code>devx app configure runtime &lt;id&gt;</code></td><td>配置运行时模型</td><td><code>--model B2|D</code></td><td>交互/非交互</td></tr>
+  <tr><td><code>devx app configure repo &lt;id&gt;</code></td><td>配置代码仓库</td><td><code>--org</code> <code>--project</code> <code>--repo</code></td><td>交互/非交互</td></tr>
+  <tr><td><code>devx app upload-doc &lt;id&gt;</code></td><td>上传设计文档</td><td><code>--file</code> <code>--title</code></td><td>交互/非交互</td></tr>
+  <tr><td><code>devx app gate submit &lt;id&gt;</code></td><td>提交审核 Gate</td><td><code>--ring</code> <code>--gate</code> <code>--url</code> <code>--batch</code></td><td>非交互</td></tr>
+  <tr><td><code>devx app gate perf-scale &lt;id&gt;</code></td><td>提交 PerfScale</td><td><code>--estimated-rps</code> <code>--estimated-storage-gb</code></td><td>非交互</td></tr>
+  <tr><td><code>devx app publish &lt;id&gt;</code></td><td>发布到指定 Ring</td><td><code>--ring</code></td><td>非交互</td></tr>
+  <tr><td><code>devx app rings &lt;id&gt;</code></td><td>Ring 拓扑可视化</td><td>—</td><td>两种</td></tr>
+  <tr><td><code>devx app watch &lt;id&gt;</code></td><td>自动轮询刷新</td><td><code>--interval</code></td><td>交互</td></tr>
+  <tr><td><code>devx app next &lt;id&gt;</code></td><td>智能执行下一步</td><td><code>--dry-run</code></td><td>交互</td></tr>
+  <tr><td><code>devx app clone &lt;source-id&gt;</code></td><td>克隆已有应用</td><td><code>--name</code> <code>--skip</code></td><td>非交互</td></tr>
+</table>
+
+<h3>全局选项</h3>
+<table>
+  <tr><th>选项</th><th>描述</th><th>默认值</th></tr>
+  <tr><td><code>--format text|json|table</code></td><td>输出格式</td><td><code>text</code></td></tr>
+  <tr><td><code>--non-interactive</code></td><td>非交互模式（CI/CD 专用）</td><td><code>false</code></td></tr>
+  <tr><td><code>--verbose</code></td><td>显示调试信息</td><td><code>false</code></td></tr>
+  <tr><td><code>--mock</code></td><td>使用内存 Mock API</td><td><code>false</code></td></tr>
+  <tr><td><code>--api-url &lt;url&gt;</code></td><td>后端 API 地址</td><td><code>https://localhost:44391</code></td></tr>
+  <tr><td><code>--skip-auth</code></td><td>跳过认证</td><td><code>false</code></td></tr>
+</table>
+
+<!-- ============ 类型系统 ============ -->
+<h2>📐 类型系统</h2>
+<div class="card">
+<h3>核心类型 (src/types/index.ts)</h3>
+<pre>
+// 实体类型
+EntityType    = 'app' | 'agent'
+AppModel      = 'B2' | 'D'
+Phase         = 'Setup' | 'Reviews' | 'Publish' | 'Completed'
+
+// 名称枚举
+SetupStepName = 'BasicInfo' | 'TeamAndService' | 'RuntimeModel' | 'CodeRepo' | 'Document'
+GateName      = 'DesignReview' | 'SecurityReview' | 'PrivacyReview' | 'ComplianceReview' | 'PerfScale' | 'NetworkReview'
+RingName      = 'SDFV2' | 'MSIT' | 'WW' | 'GCCModerate' | 'GCCHigh' | 'DOD' | 'Gallatin' | 'BleuSC11' | 'DelosSC12' | 'AG08' | 'AG09' | 'Azure'
+
+// 状态枚举
+SetupStepStatus = 'Complete' | 'Incomplete'
+GateStatus      = 'Completed' | 'Pending' | 'NotStarted' | 'InProgress'
+RingStatus      = 'Published' | 'InReview' | 'Locked'
+
+// 统一响应
+OnboardingStatusResponse {
+  entityType, entityId, entityName, model,
+  setup: { isReady, steps[] },
+  rings: Ring[],
+  currentRing, phase, overallProgress, nextAction
+}
+</pre>
+</div>
+
+<!-- ============ API 层 ============ -->
+<h2>🔌 API 层设计</h2>
+
+<h3>IApiClient 接口 (11 个方法)</h3>
+<table>
+  <tr><th>方法</th><th>后端端点</th><th>说明</th></tr>
+  <tr><td><code>createApp()</code></td><td><code>POST /CreateApplication</code> + <code>/ConfigureApplication</code></td><td>创建 + 可选配置 model</td></tr>
+  <tr><td><code>getStatus()</code></td><td><code>GET /GetAppOnboardingStatus?applicationIdentifier=</code></td><td>返回经 PascalCase→camelCase 转换的统一响应</td></tr>
+  <tr><td><code>configureBasicInfo()</code></td><td rowspan="4"><code>POST /ConfigureApplication</code></td><td>设置 Description, Scenario</td></tr>
+  <tr><td><code>configureTeamService()</code></td><td>设置 BelongsToService, EscalateToIcMTeam</td></tr>
+  <tr><td><code>configureRuntime()</code></td><td>设置 TargetsSubstrateRuntimeModel</td></tr>
+  <tr><td><code>configureRepo()</code></td><td>设置 CodeInRepositories (DevOpsAccountName, DevOpsProjectName, Name)</td></tr>
+  <tr><td><code>uploadDoc()</code></td><td><code>POST /UploadDesignDoc</code> (multipart/form-data)</td><td>文件上传</td></tr>
+  <tr><td><code>submitGate()</code></td><td><code>/SubmitDesignReview</code> · <code>/SubmitTrustReview</code> · <code>/SubmitNetworkReview</code></td><td>按 Gate 类型路由到不同端点</td></tr>
+  <tr><td><code>submitPerfScale()</code></td><td><code>/CreatePerfScaleRequest</code> + <code>/SubmitPerfScaleReview</code></td><td>两步提交</td></tr>
+  <tr><td><code>publish()</code></td><td><code>POST /SubmitDeployment</code></td><td>发布到 Ring</td></tr>
+</table>
+
+<h3>PascalCase 响应转换器</h3>
+<div class="card">
+<p><code>transformStatusResponse()</code> 函数负责将后端 PascalCase 格式映射到 CLI 的 camelCase 类型系统：</p>
+<ul>
+  <li><code>Setup.Steps.BasicInfo.Status</code> → <code>setup.steps[].status</code></li>
+  <li><code>Rings[].Gates.Design</code> → <code>rings[].gates[].name: 'DesignReview'</code> (Gate 名称映射)</li>
+  <li><code>Rings[].Status</code> → 自动推算 <code>phase</code> (Setup → Reviews → Publish → Completed)</li>
+  <li>自动生成 <code>nextAction</code> 推荐</li>
+</ul>
+</div>
+
+<h3>Gate 路由映射</h3>
+<table>
+  <tr><th>CLI Gate 名称</th><th>后端端点</th><th>请求体结构</th></tr>
+  <tr><td>DesignReview</td><td><code>/SubmitDesignReview</code></td><td><code>ApplicationReview { BelongsToApplication, Name, Url, TargetsDeploymentRing }</code></td></tr>
+  <tr><td>SecurityReview, PrivacyReview, ComplianceReview</td><td><code>/SubmitTrustReview</code></td><td><code>ToDo { Name, Url, ApplicationMustDo }</code></td></tr>
+  <tr><td>NetworkReview</td><td><code>/SubmitNetworkReview</code></td><td><code>Application { Identifier, VirtualDirectory }</code></td></tr>
+  <tr><td>PerfScale</td><td><code>/CreatePerfScaleRequest</code> + <code>/SubmitPerfScaleReview</code></td><td>两步提交</td></tr>
+</table>
+
+<!-- ============ 认证 ============ -->
+<h2>🔐 认证系统</h2>
+<div class="card">
+<table>
+  <tr><th>认证流</th><th>实现</th><th>适用场景</th><th>状态</th></tr>
+  <tr><td><code>az-cli</code> (默认)</td><td><code>AzureCliCredential</code></td><td>本地开发（复用 <code>az login</code> 会话）</td><td><span class="badge badge-green">✅ 正常</span></td></tr>
+  <tr><td><code>device-code</code></td><td><code>DeviceCodeCredential</code></td><td>无头/远程环境</td><td><span class="badge badge-red">❌ 被 Conditional Access 策略阻止</span></td></tr>
+  <tr><td><code>browser</code></td><td><code>InteractiveBrowserCredential</code></td><td>本地桌面</td><td><span class="badge badge-red">❌ redirect URI mismatch</span></td></tr>
+</table>
+<p style="margin-top:0.8rem"><strong>配置参数：</strong></p>
+<ul>
+  <li>Tenant ID: <code>72f988bf-86f1-41af-91ab-2d7cd011db47</code> (Microsoft)</li>
+  <li>App ID: <code>063668af-a7b2-485d-bcb5-bb4bc5663545</code> (Substrate Portal)</li>
+  <li>Scope: <code>063668af-a7b2-485d-bcb5-bb4bc5663545/.default</code></li>
+</ul>
+</div>
+
+<!-- ============ Onboarding 流程 ============ -->
+<h2>🔄 Onboarding 完整流程</h2>
+<div class="flow-diagram">
+<div style="margin-bottom:1rem">
+  <span class="box" style="border-color:var(--green)">create</span>
+  <span class="arrow">→</span>
+  <span class="box">configure basic-info</span>
+  <span class="arrow">→</span>
+  <span class="box">configure team-service</span>
+  <span class="arrow">→</span>
+  <span class="box">configure runtime</span>
+  <span class="arrow">→</span>
+  <span class="box">configure repo</span>
+  <span class="arrow">→</span>
+  <span class="box">upload-doc</span>
+</div>
+<div style="color:#8b949e;margin:0.5rem 0">▼ Setup 完成后进入 Reviews ▼</div>
+<div style="margin-bottom:1rem">
+  <span class="box" style="border-color:var(--yellow)">gate submit (DesignReview)</span>
+  <span class="arrow">→</span>
+  <span class="box" style="border-color:var(--yellow)">gate submit (Security/Privacy/Compliance)</span>
+  <span class="arrow">→</span>
+  <span class="box" style="border-color:var(--yellow)">gate perf-scale</span>
+  <span class="arrow">→</span>
+  <span class="box" style="border-color:var(--yellow)">gate submit (NetworkReview)</span>
+</div>
+<div style="color:#8b949e;margin:0.5rem 0">▼ 所有 Gate 完成后 ▼</div>
+<div>
+  <span class="box" style="border-color:var(--green)">publish --ring SDFV2</span>
+  <span class="arrow">→</span>
+  <span class="box" style="border-color:var(--green)">publish --ring MSIT</span>
+  <span class="arrow">→</span>
+  <span class="box" style="border-color:var(--green)">... (11 rings)</span>
+  <span class="arrow">→</span>
+  <span class="box" style="border-color:var(--green)">✅ Completed</span>
+</div>
+</div>
+
+<h3>B2 Ring 拓扑 (11 Rings)</h3>
+<pre>
+SDFV2 ──► MSIT ──► WW ──► GCCModerate ──► GCCHigh ──► DOD
+                     ├──► Gallatin ──► BleuSC11 ──► DelosSC12
+                     └──► AG08 ──► AG09
+</pre>
+
+<!-- ============ E2E 测试结果 ============ -->
+<h2>🧪 E2E 测试结果（真实后端）</h2>
+<table>
+  <tr><th>命令</th><th>状态</th><th>备注</th></tr>
+  <tr><td><code>create</code></td><td><span class="badge badge-green">✅ 通过</span></td><td>成功创建应用并返回 Identifier</td></tr>
+  <tr><td><code>status</code></td><td><span class="badge badge-green">✅ 通过</span></td><td>PascalCase→camelCase 转换正确</td></tr>
+  <tr><td><code>configure basic-info</code></td><td><span class="badge badge-green">✅ 通过</span></td><td></td></tr>
+  <tr><td><code>configure runtime</code></td><td><span class="badge badge-green">✅ 通过</span></td><td>使用嵌套对象 <code>TargetsSubstrateRuntimeModel: { Name }</code></td></tr>
+  <tr><td><code>configure repo</code></td><td><span class="badge badge-green">✅ 通过</span></td><td>重启后端后 WAM Broker 认证成功</td></tr>
+  <tr><td><code>rings</code></td><td><span class="badge badge-green">✅ 通过</span></td><td>ASCII 拓扑图正确渲染</td></tr>
+  <tr><td><code>configure team-service</code></td><td><span class="badge badge-red">❌ 后端问题</span></td><td>AADSTS650057 — 应用注册缺少 ServiceTree API 权限</td></tr>
+  <tr><td><code>upload-doc</code></td><td><span class="badge badge-red">❌ 后端问题</span></td><td>WS-Trust 服务账号认证失败 (AADSTS50126)</td></tr>
+  <tr><td><code>gate submit</code></td><td><span class="badge badge-yellow">⚠️ 被阻断</span></td><td>后端要求所有 Setup 步骤先完成</td></tr>
+  <tr><td><code>publish</code></td><td><span class="badge badge-yellow">⚠️ 未测试</span></td><td>依赖 Gate 完成</td></tr>
+</table>
+
+<div class="card">
+  <h3>后端已知问题（非 CLI 代码问题）</h3>
+  <ul>
+    <li><strong>team-service：</strong>Substrate Portal 应用注册 (<code>063668af</code>) 未配置 ServiceTree API (<code>bee782c6</code>) 资源权限 → 需要 Azure AD 管理员添加</li>
+    <li><strong>upload-doc：</strong>后端用 WS-Trust 用户名/密码方式获取 MsGraph token 上传 SharePoint，服务账号凭据无效 → 需要后端团队更新</li>
+    <li><strong>localhost:44328 端口冲突：</strong>HTTP.sys 残留注册 → <strong>已修复</strong>（重启后端即可，WAM Broker 路径正常工作）</li>
+  </ul>
+</div>
+
+<!-- ============ 测试覆盖 ============ -->
+<h2>✅ 单元测试覆盖</h2>
+<table>
+  <tr><th>测试文件</th><th>用例数</th><th>覆盖范围</th></tr>
+  <tr><td><code>mock-client.test.ts</code></td><td>~25</td><td>MockApiClient 全部方法</td></tr>
+  <tr><td><code>e2e-lifecycle.test.ts</code></td><td>4</td><td>B2/D 完整生命周期、Clone、Next --dry-run</td></tr>
+  <tr><td><code>create.test.ts</code></td><td>4</td><td>创建、缺失参数、JSON 输出、无效 model</td></tr>
+  <tr><td><code>configure.test.ts</code></td><td>~8</td><td>4 个配置子命令的成功/失败路径</td></tr>
+  <tr><td><code>gate.test.ts</code></td><td>~6</td><td>单 Gate、批量、PerfScale</td></tr>
+  <tr><td><code>global-opts.test.ts</code></td><td>8</td><td>--format json/table、--non-interactive、选项位置</td></tr>
+  <tr><td><code>edge-cases.test.ts</code></td><td>~6</td><td>前缀匹配 ID、并发操作、大量应用</td></tr>
+  <tr><td><code>formatter.test.ts</code></td><td>~8</td><td>渲染器输出格式化</td></tr>
+  <tr><td>其他 (8 个文件)</td><td>~25</td><td>status, list, rings, publish, clone, watch, upload-doc, exit-codes</td></tr>
+  <tr style="font-weight:bold"><td>合计</td><td>94</td><td><span class="badge badge-green">全部通过 ✅</span></td></tr>
+</table>
+
+<!-- ============ 依赖 ============ -->
+<h2>📦 依赖项</h2>
+<table>
+  <tr><th>包名</th><th>用途</th><th>类型</th></tr>
+  <tr><td><code>commander</code></td><td>CLI 框架：命令、参数、选项解析</td><td>运行时</td></tr>
+  <tr><td><code>chalk</code></td><td>终端颜色输出</td><td>运行时</td></tr>
+  <tr><td><code>@inquirer/prompts</code></td><td>交互式输入提示 (input/select/search)</td><td>运行时</td></tr>
+  <tr><td><code>axios</code></td><td>HTTP 客户端</td><td>运行时</td></tr>
+  <tr><td><code>@azure/identity</code></td><td>Azure AD 认证 (AzureCliCredential 等)</td><td>运行时</td></tr>
+  <tr><td><code>form-data</code></td><td>multipart 文件上传</td><td>运行时</td></tr>
+  <tr><td><code>cli-table3</code></td><td>表格输出</td><td>运行时</td></tr>
+  <tr><td><code>cli-progress</code></td><td>进度条（文件上传）</td><td>运行时</td></tr>
+  <tr><td><code>vitest</code></td><td>测试框架</td><td>开发</td></tr>
+  <tr><td><code>typescript</code></td><td>类型检查 + 编译</td><td>开发</td></tr>
+</table>
+
+<!-- ============ 关键设计决策 ============ -->
+<h2>💡 关键设计决策</h2>
+<div class="card">
+<ol style="padding-left:1.5rem">
+  <li><strong>接口抽象 (IApiClient)</strong> — Mock 和 HTTP 实现共享同一接口，测试不依赖网络</li>
+  <li><strong>所有配置统一到 /ConfigureApplication</strong> — 后端仅一个端点处理所有配置，CLI 按语义拆分为 4 个子命令</li>
+  <li><strong>PascalCase 转换集中处理</strong> — <code>transformStatusResponse()</code> 单点转换，命令层不感知后端格式</li>
+  <li><strong>Gate 路由表</strong> — <code>GATE_ROUTE_MAP</code> 将 6 种 Gate 映射到 3 个后端端点</li>
+  <li><strong>双模式支持</strong> — 每个命令支持交互式（prompts）和非交互式（<code>--non-interactive</code>），适配人机和 CI/CD</li>
+  <li><strong>智能下一步</strong> — <code>next</code> 命令自动分析状态，生成并可直接执行推荐命令</li>
+  <li><strong>前缀匹配 ID</strong> — 支持 <code>devx app status a35c</code> 短 ID 匹配</li>
+  <li><strong>AzureCliCredential 为默认认证</strong> — 最稳定，绕过 Conditional Access 和 redirect URI 问题</li>
+</ol>
+</div>
+
+<!-- ============ 待办 ============ -->
+<h2>📋 待解决问题</h2>
+<table>
+  <tr><th>优先级</th><th>项目</th><th>描述</th><th>负责方</th></tr>
+  <tr><td><span class="badge badge-red">高</span></td><td>ServiceTree API 权限</td><td>在 Azure AD 应用注册中添加 <code>bee782c6</code> 资源权限</td><td>后端/AD 管理员</td></tr>
+  <tr><td><span class="badge badge-red">高</span></td><td>MsGraph 服务账号</td><td>后端 WS-Trust 服务账号密码过期/无效</td><td>后端团队</td></tr>
+  <tr><td><span class="badge badge-yellow">中</span></td><td>listApps 实现</td><td>后端暂无 <code>GetMyApplications</code> 端点</td><td>后端团队</td></tr>
+  <tr><td><span class="badge badge-yellow">中</span></td><td>searchServiceTree 实现</td><td>后端控制器中未暴露搜索端点</td><td>后端团队</td></tr>
+  <tr><td><span class="badge badge-blue">低</span></td><td>PPE/Prod URL 切换</td><td>添加 <code>--env ppe|prod</code> 选项自动切换 API URL</td><td>CLI 团队</td></tr>
+  <tr><td><span class="badge badge-blue">低</span></td><td>Token 磁盘缓存</td><td>当前依赖 az-cli 缓存，可添加独立 token 缓存</td><td>CLI 团队</td></tr>
+</table>
+
+<hr class="section-divider">
+
+<div class="footer">
+  App Onboarding CLI v0.1.0 &nbsp;|&nbsp; TypeScript + Node.js &nbsp;|&nbsp; 94 tests passing &nbsp;|&nbsp; 2026-05-14
+</div>
+
+</body>
+</html>

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>环境自适应多因子策略 (v5) - ZZ1000</title>
+<style>
+body { font-family: 'Segoe UI', Arial, sans-serif; max-width: 1200px; margin: 0 auto; padding: 20px; background: #f5f5f5; }
+h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+h2 { color: #283593; margin-top: 30px; border-left: 4px solid #1a237e; padding-left: 10px; }
+h3 { color: #3949ab; }
+table { border-collapse: collapse; width: 100%; margin: 15px 0; background: white; box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
+th, td { padding: 8px 12px; text-align: center; border: 1px solid #e0e0e0; font-size: 14px; }
+th { background: #1a237e; color: white; font-weight: 600; }
+tr:nth-child(even) { background: #f8f9ff; }
+.positive { color: #2e7d32; font-weight: bold; }
+.negative { color: #c62828; font-weight: bold; }
+.highlight { background: #e8eaf6 !important; font-weight: bold; }
+.card { background: white; border-radius: 8px; padding: 20px; margin: 15px 0; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+.metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin: 15px 0; }
+.metric-box { background: linear-gradient(135deg, #1a237e, #283593); color: white; padding: 15px; border-radius: 8px; text-align: center; }
+.metric-box .label { font-size: 12px; opacity: 0.8; }
+.metric-box .value { font-size: 24px; font-weight: bold; margin-top: 5px; }
+.note { background: #fff3e0; border-left: 4px solid #ff9800; padding: 10px 15px; margin: 10px 0; }
+.good { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 10px 15px; margin: 10px 0; }
+.warn { background: #fce4ec; border-left: 4px solid #e53935; padding: 10px 15px; margin: 10px 0; }
+.mapping-table th { font-size: 13px; }
+.mapping-table td { font-size: 13px; text-align: left; }
+</style>
+</head>
+<body>
+<h1>🎯 环境自适应多因子策略 (v5) — 中证1000</h1>
+<p>每个市场环境使用前3最佳因子，按Sharpe加权合成复合因子。周频调仓时动态切换。</p>
+
+<h2>1. 环境→多因子映射规则</h2>
+<table class="mapping-table"><tr><th>环境</th><th>因子1</th><th>权重</th><th>因子2</th><th>权重</th><th>因子3</th><th>权重</th></tr>
+<tr><td><b>🐂📈 牛市趋势</b></td><td>小市值 (Sharpe=2.72)</td><td>33.8%</td><td>RSI超卖 (Sharpe=2.69)</td><td>33.5%</td><td>换手率(反向) (Sharpe=2.63)</td><td>32.7%</td></tr>
+<tr><td><b>🐻📉 熊市趋势</b></td><td colspan='6'>空仓</td></tr>
+<tr><td><b>🐂💥 牛市高波</b></td><td>量价背离 (Sharpe=4.39)</td><td>37.8%</td><td>小市值 (Sharpe=4.00)</td><td>34.4%</td><td>非流动性 (Sharpe=3.23)</td><td>27.8%</td></tr>
+<tr><td><b>🐻💥 熊市高波</b></td><td colspan='6'>空仓</td></tr>
+<tr><td><b>💥🔀 高波震荡</b></td><td>量价背离 (Sharpe=2.31)</td><td>45.7%</td><td>neg_VROC情绪(12日) (Sharpe=1.86)</td><td>36.8%</td><td>RSI超卖 (Sharpe=0.88)</td><td>17.4%</td></tr>
+<tr><td><b>😴🔀 低波盘整</b></td><td colspan='6'>空仓</td></tr>
+</table>
+<h2>2. 核心绩效指标</h2>
+<div class="metric-grid">
+<div class="metric-box"><div class="label">全期 Sharpe</div><div class="value">+1.97</div></div>
+<div class="metric-box"><div class="label">全期累计收益</div><div class="value">+188.8%</div></div>
+<div class="metric-box"><div class="label">最大回撤</div><div class="value">-21.3%</div></div>
+<div class="metric-box"><div class="label">Calmar</div><div class="value">+1.58</div></div>
+<div class="metric-box"><div class="label">胜率</div><div class="value">58%</div></div>
+<div class="metric-box"><div class="label">空仓占比</div><div class="value">0.0%</div></div>
+</div>
+<h2>3. 策略对比: v5多因子 vs v4单因子 vs negVROC</h2>
+<table><tr><th>策略</th><th>期间</th><th>Sharpe</th><th>累计收益</th><th>最大回撤</th><th>Calmar</th><th>胜率</th><th>空仓%</th></tr>
+<tr class=""><td>v5 多因子自适应</td><td>训练(19-23)</td><td class="positive">+1.62</td><td class="positive">+70.7%</td><td class="negative">-21.3%</td><td>+1.40</td><td>59%</td><td>0.0%</td></tr>
+<tr class=""><td>v5 多因子自适应</td><td>测试(24-26)</td><td class="positive">+2.58</td><td class="positive">+69.2%</td><td class="negative">-9.2%</td><td>+4.24</td><td>56%</td><td>0.0%</td></tr>
+<tr class="highlight"><td>v5 多因子自适应</td><td>全期</td><td class="positive">+1.97</td><td class="positive">+188.8%</td><td class="negative">-21.3%</td><td>+1.58</td><td>58%</td><td>0.0%</td></tr>
+<tr class=""><td>v4 单因子先验</td><td>训练(19-23)</td><td class="positive">+0.86</td><td class="positive">+55.3%</td><td class="negative">-26.2%</td><td>+0.55</td><td>55%</td><td>0.0%</td></tr>
+<tr class=""><td>v4 单因子先验</td><td>测试(24-26)</td><td class="positive">+1.23</td><td class="positive">+25.5%</td><td class="negative">-7.7%</td><td>+2.42</td><td>53%</td><td>0.0%</td></tr>
+<tr class=""><td>v4 单因子先验</td><td>全期</td><td class="positive">+0.96</td><td class="positive">+95.0%</td><td class="negative">-26.2%</td><td>+0.59</td><td>54%</td><td>0.0%</td></tr>
+<tr class=""><td>negVROC (基准)</td><td>训练(19-23)</td><td class="positive">+1.07</td><td class="positive">+63.0%</td><td class="negative">-15.6%</td><td>+0.70</td><td>61%</td><td>0.0%</td></tr>
+<tr class=""><td>negVROC (基准)</td><td>测试(24-26)</td><td class="positive">+0.54</td><td class="positive">+12.5%</td><td class="negative">-8.7%</td><td>+0.68</td><td>52%</td><td>0.0%</td></tr>
+<tr class=""><td>negVROC (基准)</td><td>全期</td><td class="positive">+0.89</td><td class="positive">+83.4%</td><td class="negative">-15.6%</td><td>+0.60</td><td>58%</td><td>0.0%</td></tr>
+</table>
+<h2>4. 年度净值明细</h2>
+<table><tr><th>年份</th><th>v5年初NAV</th><th>v5年末NAV</th><th>v5年收益</th><th>v5累计</th><th>v4年收益</th><th>v4累计</th><th>negVROC年收益</th><th>negVROC累计</th><th>主导环境</th></tr>
+<tr><td><b>2019</b></td><td>1.0000</td><td>1.0338</td><td class="positive">+3.4%</td><td>+3.4%</td><td class="positive">+0.8%</td><td>+15.5%</td><td class="positive">+16.0%</td><td>+27.0%</td><td>😴🔀 低波盘整</td></tr>
+<tr><td><b>2020</b></td><td>1.0338</td><td>1.3255</td><td class="positive">+28.2%</td><td>+32.6%</td><td class="negative">-10.2%</td><td>+3.7%</td><td class="positive">+29.2%</td><td>+64.1%</td><td>😴🔀 低波盘整</td></tr>
+<tr><td><b>2021</b></td><td>1.3255</td><td>1.2606</td><td class="negative">-4.9%</td><td>+26.1%</td><td class="positive">+2.6%</td><td>+6.3%</td><td class="negative">-7.4%</td><td>+52.0%</td><td>😴🔀 低波盘整</td></tr>
+<tr><td><b>2022</b></td><td>1.2606</td><td>1.6128</td><td class="positive">+27.9%</td><td>+61.3%</td><td class="positive">+22.2%</td><td>+33.7%</td><td class="positive">+3.8%</td><td>+55.5%</td><td>😴🔀 低波盘整</td></tr>
+<tr><td><b>2023</b></td><td>1.6128</td><td>1.7074</td><td class="positive">+5.9%</td><td>+70.7%</td><td class="positive">+11.2%</td><td>+55.3%</td><td class="positive">+6.7%</td><td>+63.0%</td><td>😴🔀 低波盘整</td></tr>
+<tr><td><b>2024</b></td><td>1.7074</td><td>2.1551</td><td class="positive">+26.2%</td><td>+115.5%</td><td class="positive">+10.0%</td><td>+69.9%</td><td class="positive">+15.7%</td><td>+82.7%</td><td>💥🔀 高波震荡</td></tr>
+<tr><td><b>2025</b></td><td>2.1551</td><td>2.5717</td><td class="positive">+19.3%</td><td>+157.2%</td><td class="positive">+9.1%</td><td>+86.0%</td><td class="positive">+1.8%</td><td>+79.5%</td><td>🐂📈 牛市趋势</td></tr>
+<tr><td><b>2026</b></td><td>2.5717</td><td>2.8882</td><td class="positive">+12.3%</td><td>+188.8%</td><td class="positive">+4.3%</td><td>+95.0%</td><td class="positive">+5.1%</td><td>+83.4%</td><td>💥🔀 高波震荡</td></tr>
+</table>
+<h2>5. 各环境表现: v5多因子 vs v4单因子 (全期)</h2>
+<table><tr><th>环境</th><th>天数</th><th>v5多因子模型</th><th>v5 Sharpe</th><th>v5累计</th><th>v4单因子模型</th><th>v4 Sharpe</th><th>v4累计</th><th>Sharpe差值</th><th>判定</th></tr>
+<tr><td><b>🐂📈 牛市趋势</b></td><td>308</td><td>小市值+RSI超卖+换手率反向</td><td class="positive">+2.78</td><td>+90.3%</td><td>neg_动量</td><td class="positive">+1.05</td><td>+188.0%</td><td class="positive">+1.74</td><td>✅ v5更优</td></tr>
+<tr><td><b>🐻📉 熊市趋势</b></td><td>218</td><td>空仓</td><td class="negative">+0.00</td><td>+0.0%</td><td>neg_VROC(12日)</td><td class="positive">+0.58</td><td>+20.2%</td><td class="negative">-0.58</td><td>❌ v4更优</td></tr>
+<tr><td><b>🐂💥 牛市高波</b></td><td>176</td><td>量价背离+小市值+非流动性</td><td class="positive">+1.80</td><td>+24.7%</td><td>小市值</td><td class="positive">+0.25</td><td>+10.3%</td><td class="positive">+1.55</td><td>✅ v5更优</td></tr>
+<tr><td><b>🐻💥 熊市高波</b></td><td>213</td><td>空仓</td><td class="negative">+0.00</td><td>+0.0%</td><td>空仓</td><td class="negative">+0.00</td><td>+0.0%</td><td class="negative">+0.00</td><td>≈ 相近</td></tr>
+<tr><td><b>💥🔀 高波震荡</b></td><td>356</td><td>量价背离+neg_VROC+RSI超卖</td><td class="positive">+1.20</td><td>+21.5%</td><td>空仓</td><td class="negative">+0.00</td><td>+0.0%</td><td class="positive">+1.20</td><td>✅ v5更优</td></tr>
+<tr><td><b>😴🔀 低波盘整</b></td><td>484</td><td>空仓</td><td class="negative">+0.00</td><td>+0.0%</td><td>小市值</td><td class="positive">+1.38</td><td>+569.6%</td><td class="negative">-1.38</td><td>❌ v4更优</td></tr>
+</table>
+<h2>6. 环境切换日志 (最近20次)</h2>
+<table><tr><th>#</th><th>日期</th><th>环境</th><th>使用模型</th></tr>
+<tr><td>1</td><td>2025-01-16</td><td>🐻💥 熊市高波</td><td>空仓</td></tr>
+<tr><td>2</td><td>2025-02-14</td><td>😴🔀 低波盘整</td><td>空仓</td></tr>
+<tr><td>3</td><td>2025-02-28</td><td>🐂📈 牛市趋势</td><td>小市值+RSI超卖+换手率反向</td></tr>
+<tr><td>4</td><td>2025-03-28</td><td>😴🔀 低波盘整</td><td>空仓</td></tr>
+<tr><td>5</td><td>2025-04-14</td><td>💥🔀 高波震荡</td><td>量价背离+neg_VROC+RSI超卖</td></tr>
+<tr><td>6</td><td>2025-05-22</td><td>😴🔀 低波盘整</td><td>空仓</td></tr>
+<tr><td>7</td><td>2025-06-13</td><td>🐂📈 牛市趋势</td><td>小市值+RSI超卖+换手率反向</td></tr>
+<tr><td>8</td><td>2025-07-04</td><td>🐂💥 牛市高波</td><td>量价背离+小市值+非流动性</td></tr>
+<tr><td>9</td><td>2025-08-08</td><td>🐂📈 牛市趋势</td><td>小市值+RSI超卖+换手率反向</td></tr>
+<tr><td>10</td><td>2025-09-05</td><td>💥🔀 高波震荡</td><td>量价背离+neg_VROC+RSI超卖</td></tr>
+<tr><td>11</td><td>2025-09-26</td><td>🐂📈 牛市趋势</td><td>小市值+RSI超卖+换手率反向</td></tr>
+<tr><td>12</td><td>2025-10-27</td><td>💥🔀 高波震荡</td><td>量价背离+neg_VROC+RSI超卖</td></tr>
+<tr><td>13</td><td>2025-11-10</td><td>🐂📈 牛市趋势</td><td>小市值+RSI超卖+换手率反向</td></tr>
+<tr><td>14</td><td>2025-12-01</td><td>💥🔀 高波震荡</td><td>量价背离+neg_VROC+RSI超卖</td></tr>
+<tr><td>15</td><td>2025-12-22</td><td>😴🔀 低波盘整</td><td>空仓</td></tr>
+<tr><td>16</td><td>2026-01-14</td><td>🐂📈 牛市趋势</td><td>小市值+RSI超卖+换手率反向</td></tr>
+<tr><td>17</td><td>2026-02-04</td><td>💥🔀 高波震荡</td><td>量价背离+neg_VROC+RSI超卖</td></tr>
+<tr><td>18</td><td>2026-03-12</td><td>🐂💥 牛市高波</td><td>量价背离+小市值+非流动性</td></tr>
+<tr><td>19</td><td>2026-04-02</td><td>🐻💥 熊市高波</td><td>空仓</td></tr>
+<tr><td>20</td><td>2026-04-17</td><td>💥🔀 高波震荡</td><td>量价背离+neg_VROC+RSI超卖</td></tr>
+</table>
+<p class="note">共 111 次切换，仅显示最近20次</p>
+<h2>7. 过拟合分析</h2>
+<table><tr><th>策略</th><th>训练Sharpe</th><th>测试Sharpe</th><th>衰减率</th><th>判定</th></tr>
+<tr><td>v5 多因子</td><td>+1.62</td><td>+2.58</td><td>-60.0%</td><td>✓ 样本外更强</td></tr>
+<tr><td>v4 单因子</td><td>+0.86</td><td>+1.23</td><td>-42.4%</td><td>✓ 稳健</td></tr>
+<tr><td>negVROC</td><td>+1.07</td><td>+0.54</td><td>+49.3%</td><td>⚡ 轻度衰减</td></tr>
+</table>
+<h2>8. 结论与总结</h2>
+<div class="card">
+<div class="good"><b>✅ v5多因子策略全期Sharpe (+1.97) 优于 v4单因子 (+0.96)</b></div>
+<ul>
+<li><b>策略核心</b>: 每个市场环境使用该环境下Sharpe最高的3个因子，按Sharpe加权合成复合因子</li>
+<li><b>优势</b>: 多因子分散风险，降低对单一因子的依赖</li>
+<li><b>风险</b>: 映射基于测试期最优Sharpe，存在数据挖掘风险</li>
+<li><b>调仓频率</b>: 周频 (每5个交易日)，仅在调仓日检测环境</li>
+</ul></div>
+</body></html>

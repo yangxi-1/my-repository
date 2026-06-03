@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>长周期交叉验证报告 — 训练2019-2021 → 测试2022-2026</title>
+<style>
+  :root {
+    --bg: #0d1117; --surface: #161b22; --border: #30363d;
+    --text: #e6edf3; --text-muted: #8b949e; --text-dim: #6e7681;
+    --accent: #58a6ff; --green: #3fb950; --red: #f85149;
+    --orange: #d29922; --purple: #bc8cff; --cyan: #39d2c0;
+    --yellow: #e3b341;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif;
+         background: var(--bg); color: var(--text); line-height: 1.6; padding: 0; }
+  .container { max-width: 1280px; margin: 0 auto; padding: 24px 32px; }
+
+  /* Hero */
+  .hero { background: linear-gradient(135deg, #1a1e2e 0%, #0d2137 50%, #1a1030 100%);
+          border-bottom: 1px solid var(--border); padding: 48px 0; text-align: center; }
+  .hero h1 { font-size: 2.2em; font-weight: 700; margin-bottom: 8px;
+             background: linear-gradient(90deg, var(--accent), var(--cyan));
+             -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .hero .subtitle { color: var(--text-muted); font-size: 1.1em; }
+  .hero .meta { margin-top: 16px; display: flex; gap: 24px; justify-content: center;
+                color: var(--text-dim); font-size: 0.9em; flex-wrap: wrap; }
+  .hero .meta span { display: flex; align-items: center; gap: 6px; }
+
+  /* Section */
+  .section { margin: 40px 0; }
+  .section h2 { font-size: 1.5em; font-weight: 600; margin-bottom: 20px;
+                padding-bottom: 8px; border-bottom: 2px solid var(--accent);
+                display: flex; align-items: center; gap: 10px; }
+  .section h3 { font-size: 1.15em; color: var(--accent); margin: 24px 0 12px; }
+
+  /* Cards */
+  .card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 20px; }
+  .card .label { font-size: 0.78em; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .card .value { font-size: 1.8em; font-weight: 700; margin: 4px 0; }
+  .card .detail { font-size: 0.85em; color: var(--text-dim); }
+  .card.green .value { color: var(--green); }
+  .card.red .value { color: var(--red); }
+  .card.accent .value { color: var(--accent); }
+  .card.orange .value { color: var(--orange); }
+  .card.purple .value { color: var(--purple); }
+  .card.cyan .value { color: var(--cyan); }
+
+  /* Table */
+  table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 0.88em; }
+  th { background: var(--surface); color: var(--accent); font-weight: 600;
+       padding: 10px 12px; text-align: left; border-bottom: 2px solid var(--border);
+       position: sticky; top: 0; z-index: 2; }
+  td { padding: 8px 12px; border-bottom: 1px solid var(--border); }
+  tr:hover td { background: rgba(88, 166, 255, 0.05); }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .pos { color: var(--green); }
+  .neg { color: var(--red); }
+  .highlight-row td { background: rgba(88, 166, 255, 0.08); font-weight: 600; }
+  .best { background: rgba(63, 185, 80, 0.12) !important; }
+  .worst { background: rgba(248, 81, 73, 0.08) !important; }
+
+  /* Badge */
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 12px;
+           font-size: 0.78em; font-weight: 600; }
+  .badge-green { background: rgba(63, 185, 80, 0.15); color: var(--green); }
+  .badge-red { background: rgba(248, 81, 73, 0.15); color: var(--red); }
+  .badge-orange { background: rgba(210, 153, 34, 0.15); color: var(--orange); }
+  .badge-accent { background: rgba(88, 166, 255, 0.15); color: var(--accent); }
+  .badge-purple { background: rgba(188, 140, 255, 0.15); color: var(--purple); }
+
+  /* Heatmap */
+  .heatmap-wrap { overflow-x: auto; }
+  .heatmap { border-collapse: collapse; font-size: 0.82em; min-width: 900px; }
+  .heatmap th { padding: 8px 6px; text-align: center; font-size: 0.85em; white-space: nowrap; }
+  .heatmap td { padding: 6px 8px; text-align: center; font-weight: 600;
+                font-variant-numeric: tabular-nums; border: 1px solid var(--border); min-width: 70px; }
+  .heatmap td.model-name { text-align: left; font-weight: 500; white-space: nowrap;
+                           background: var(--surface) !important; min-width: 160px; }
+  .heatmap .col-train { border-left: 2px solid var(--accent); }
+  .heatmap .col-test { border-left: 2px solid var(--purple); }
+  .heatmap .env-header { text-align: center; font-weight: 700; padding: 6px 4px; }
+
+  /* Heatmap colors */
+  .hm-3 { background: #0a4d2e; color: #7ee2a8; }
+  .hm-2 { background: #0d3a22; color: #56d364; }
+  .hm-1 { background: #132d1b; color: #3fb950; }
+  .hm-05 { background: #1a2a1e; color: #8fbc8f; }
+  .hm-0 { background: #1c1c1c; color: #8b949e; }
+  .hm-n05 { background: #2a1a1a; color: #cd8989; }
+  .hm-n1 { background: #3d1414; color: #f85149; }
+  .hm-n2 { background: #4d0d0d; color: #ff7b72; }
+
+  /* Arrow */
+  .arrow { font-size: 1.2em; margin: 0 4px; }
+  .arrow-down { color: var(--red); }
+  .arrow-up { color: var(--green); }
+
+  /* Callout */
+  .callout { background: var(--surface); border-left: 4px solid var(--accent);
+             border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 16px 0; }
+  .callout.warn { border-left-color: var(--orange); }
+  .callout.success { border-left-color: var(--green); }
+  .callout.danger { border-left-color: var(--red); }
+  .callout .title { font-weight: 600; margin-bottom: 6px; }
+  .callout p { color: var(--text-muted); font-size: 0.92em; }
+
+  /* Flow diagram */
+  .flow { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 16px 0; }
+  .flow-box { background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+              padding: 12px 16px; text-align: center; min-width: 120px; }
+  .flow-box .fb-label { font-size: 0.75em; color: var(--text-muted); }
+  .flow-box .fb-val { font-size: 1.1em; font-weight: 600; }
+  .flow-arrow { font-size: 1.5em; color: var(--text-dim); }
+
+  /* Regime bar */
+  .regime-bar { display: flex; height: 32px; border-radius: 6px; overflow: hidden; margin: 8px 0; }
+  .regime-bar div { display: flex; align-items: center; justify-content: center;
+                    font-size: 0.72em; font-weight: 600; white-space: nowrap; }
+  .rb-bull-trend { background: #1a6334; color: #7ee2a8; }
+  .rb-bear-trend { background: #6e1b1b; color: #ff9b9b; }
+  .rb-bull-vol { background: #2d5a1e; color: #a5d6a7; }
+  .rb-bear-vol { background: #8b2020; color: #ffbdbd; }
+  .rb-choppy { background: #6d4c1d; color: #ffd700; }
+  .rb-range { background: #2d3748; color: #a0aec0; }
+
+  /* Stability indicator */
+  .stability { display: inline-flex; align-items: center; gap: 4px; }
+  .stability .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .dot-stable { background: var(--green); }
+  .dot-unstable { background: var(--red); }
+  .dot-partial { background: var(--orange); }
+
+  /* Print */
+  @media print {
+    .hero { padding: 24px 0; }
+    .container { padding: 12px; }
+    body { background: #fff; color: #000; }
+    .card, .callout { border: 1px solid #ccc; background: #f9f9f9; }
+    th { background: #eee; }
+  }
+
+  /* TOC */
+  .toc { background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+         padding: 20px 28px; margin: 20px 0; }
+  .toc a { color: var(--accent); text-decoration: none; display: block; padding: 4px 0; font-size: 0.92em; }
+  .toc a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<!-- ==================== HERO ==================== -->
+<div class="hero">
+  <div class="container">
+    <h1>📊 长周期交叉验证报告</h1>
+    <div class="subtitle">训练 2019-2021 → 测试 2022-2026 | 环境自适应策略 vs 固定模型</div>
+    <div class="meta">
+      <span>📅 生成日期: 2026-05-28</span>
+      <span>📈 股票池: 中证500 (排除科创/创业/北交/ST)</span>
+      <span>🔄 调仓周期: 5天</span>
+      <span>📊 候选模型: 31个</span>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+
+<!-- TOC -->
+<div class="toc">
+  <strong>📑 目录</strong>
+  <a href="#overview">1. 核心结论一览</a>
+  <a href="#setup">2. 实验设置</a>
+  <a href="#regime">3. 市场环境分布</a>
+  <a href="#train">4. 训练期各环境最优模型 (2019-2021)</a>
+  <a href="#mapping">5. 环境→模型映射</a>
+  <a href="#test">6. 测试期回测结果 (2022-2026)</a>
+  <a href="#overfit">7. 过拟合分析</a>
+  <a href="#yearly">8. 测试期年度明细</a>
+  <a href="#env-perf">9. 测试期各环境表现</a>
+  <a href="#heatmap">10. Sharpe热力图 — 训练 vs 测试</a>
+  <a href="#conclusion">11. 最终结论与建议</a>
+</div>
+
+<!-- ==================== 1. OVERVIEW ==================== -->
+<div class="section" id="overview">
+  <h2>📌 1. 核心结论一览</h2>
+
+  <div class="card-grid">
+    <div class="card orange">
+      <div class="label">v4 自适应 · 测试夏普</div>
+      <div class="value">+0.33</div>
+      <div class="detail">训练 +1.74 → 衰减 80.9%</div>
+    </div>
+    <div class="card green">
+      <div class="label">negVROC 固定 · 测试夏普</div>
+      <div class="value">+0.44</div>
+      <div class="detail">训练 +0.59 → 衰减 25.9%</div>
+    </div>
+    <div class="card red">
+      <div class="label">反转+neg下行+negVROC · 测试夏普</div>
+      <div class="value">+0.17</div>
+      <div class="detail">训练 +0.51 → 衰减 67.2%</div>
+    </div>
+    <div class="card cyan">
+      <div class="label">唯一跨周期稳定映射</div>
+      <div class="value">🐻💥→negVROC+RSI</div>
+      <div class="detail">训练 +3.20 → 测试 +1.76</div>
+    </div>
+  </div>
+
+  <div class="callout warn" style="margin-top: 20px;">
+    <div class="title">⚠ 核心发现</div>
+    <p>环境自适应策略（v4）在训练期表现极为出色（夏普 1.74），但样本外严重衰减（80.9%）。
+       <strong>简单的 negVROC 单因子模型</strong>以仅 25.9% 的衰减成为最稳健选择，且测试期夏普反超自适应策略。
+       6组环境→模型映射中，仅<strong>"熊市高波→negVROC+RSI"</strong>一组具有跨周期稳定性。</p>
+  </div>
+</div>
+
+<!-- ==================== 2. SETUP ==================== -->
+<div class="section" id="setup">
+  <h2>⚙️ 2. 实验设置</h2>
+
+  <div class="card-grid" style="grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));">
+    <div class="card">
+      <h3 style="margin:0 0 12px; font-size: 1em;">数据概况</h3>
+      <table>
+        <tr><td>训练期</td><td class="num">2019-01-01 ~ 2021-12-31 (709 交易日)</td></tr>
+        <tr><td>测试期</td><td class="num">2022-01-01 ~ 2026-04-30 (1,046 交易日)</td></tr>
+        <tr><td>合并数据</td><td class="num">737,080 条 | 834 只股票</td></tr>
+        <tr><td>成分股快照</td><td class="num">88 个月</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <h3 style="margin:0 0 12px; font-size: 1em;">方法论</h3>
+      <table>
+        <tr><td>环境检测</td><td>Rolling Vol + EWMA Vol + MA交叉 + ADX + ER</td></tr>
+        <tr><td>环境平滑</td><td>min_hold=10天, confirm=3天</td></tr>
+        <tr><td>候选模型</td><td>31个 (20单因子 + 11多因子组合)</td></tr>
+        <tr><td>评估指标</td><td>Spearman IC / 多空收益夏普比</td></tr>
+        <tr><td>分组</td><td>5分组 (Q1做多, Q5做空)</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <h3>验证流程</h3>
+  <div class="flow">
+    <div class="flow-box">
+      <div class="fb-label">STEP 1</div>
+      <div class="fb-val">训练期<br>2019-2021</div>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-box">
+      <div class="fb-label">STEP 2</div>
+      <div class="fb-val">识别6种<br>市场环境</div>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-box">
+      <div class="fb-label">STEP 3</div>
+      <div class="fb-val">31个候选<br>× 6个环境</div>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-box">
+      <div class="fb-label">STEP 4</div>
+      <div class="fb-val">选最优<br>映射</div>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-box" style="border-color: var(--accent);">
+      <div class="fb-label">STEP 5</div>
+      <div class="fb-val">测试期<br>2022-2026</div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 3. REGIME ==================== -->
+<div class="section" id="regime">
+  <h2>🌐 3. 市场环境分布</h2>
+
+  <h3>训练期 (2019-2021)</h3>
+  <div class="regime-bar">
+    <div class="rb-bull-trend" style="width:24.0%">🐂📈 24.0%</div>
+    <div class="rb-bear-trend" style="width:11.6%">🐻📉 11.6%</div>
+    <div class="rb-bull-vol" style="width:7.2%">🐂💥</div>
+    <div class="rb-bear-vol" style="width:7.6%">🐻💥</div>
+    <div class="rb-choppy" style="width:15.2%">💥🔀 15.2%</div>
+    <div class="rb-range" style="width:34.4%">😴🔀 34.4%</div>
+  </div>
+
+  <h3>测试期 (2022-2026)</h3>
+  <div class="regime-bar">
+    <div class="rb-bull-trend" style="width:15.4%">🐂📈 15.4%</div>
+    <div class="rb-bear-trend" style="width:11.2%">🐻📉 11.2%</div>
+    <div class="rb-bull-vol" style="width:14.6%">🐂💥 14.6%</div>
+    <div class="rb-bear-vol" style="width:15.7%">🐻💥 15.7%</div>
+    <div class="rb-choppy" style="width:24.9%">💥🔀 24.9%</div>
+    <div class="rb-range" style="width:18.3%">😴🔀 18.3%</div>
+  </div>
+
+  <table style="margin-top:16px;">
+    <thead>
+      <tr><th>环境</th><th class="num">训练天数</th><th class="num">训练占比</th><th class="num">测试天数</th><th class="num">测试占比</th><th class="num">占比变化</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>🐂📈 牛市趋势</td><td class="num">170</td><td class="num">24.0%</td><td class="num">161</td><td class="num">15.4%</td><td class="num neg">−8.6pp</td></tr>
+      <tr><td>🐻📉 熊市趋势</td><td class="num">82</td><td class="num">11.6%</td><td class="num">117</td><td class="num">11.2%</td><td class="num">−0.4pp</td></tr>
+      <tr><td>🐂💥 牛市高波</td><td class="num">51</td><td class="num">7.2%</td><td class="num">153</td><td class="num">14.6%</td><td class="num pos">+7.4pp</td></tr>
+      <tr><td>🐻💥 熊市高波</td><td class="num">54</td><td class="num">7.6%</td><td class="num">164</td><td class="num">15.7%</td><td class="num pos">+8.1pp</td></tr>
+      <tr><td>💥🔀 高波震荡</td><td class="num">108</td><td class="num">15.2%</td><td class="num">260</td><td class="num">24.9%</td><td class="num pos">+9.7pp</td></tr>
+      <tr><td>😴🔀 低波盘整</td><td class="num">244</td><td class="num">34.4%</td><td class="num">191</td><td class="num">18.3%</td><td class="num neg">−16.1pp</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout">
+    <div class="title">📊 分布差异</div>
+    <p>测试期高波动环境（高波震荡+牛市高波+熊市高波）占比从 30% 升至 55%，低波盘整从 34% 降至 18%。
+       训练期样本最少的"牛市高波"(51天)和"熊市高波"(54天)，在测试期占比均翻倍，这意味着这些环境下的映射面临更大考验。</p>
+  </div>
+</div>
+
+<!-- ==================== 4. TRAIN TOP5 ==================== -->
+<div class="section" id="train">
+  <h2>🏆 4. 训练期各环境最优模型 (2019-2021)</h2>
+
+  <!-- 🐂📈 牛市趋势 -->
+  <h3>🐂📈 牛市趋势 (170天)</h3>
+  <table>
+    <thead><tr><th>排名</th><th>模型</th><th>类型</th><th class="num">夏普</th><th class="num">累计</th><th class="num">回撤</th><th class="num">胜率</th></tr></thead>
+    <tbody>
+      <tr class="best"><td>1 ◄</td><td>反转+量价背离</td><td><span class="badge badge-purple">多2因子</span></td><td class="num pos">+1.14</td><td class="num pos">+82.5%</td><td class="num neg">−32.0%</td><td class="num">55%</td></tr>
+      <tr><td>2</td><td>量价背离</td><td><span class="badge badge-accent">单因子</span></td><td class="num pos">+1.12</td><td class="num pos">+61.4%</td><td class="num neg">−29.3%</td><td class="num">59%</td></tr>
+      <tr><td>3</td><td>反转效应</td><td><span class="badge badge-accent">单因子</span></td><td class="num pos">+1.09</td><td class="num pos">+93.9%</td><td class="num neg">−51.8%</td><td class="num">59%</td></tr>
+      <tr><td>4</td><td>neg动量+RSI</td><td><span class="badge badge-purple">多2因子</span></td><td class="num pos">+1.09</td><td class="num pos">+106.1%</td><td class="num neg">−57.6%</td><td class="num">56%</td></tr>
+      <tr><td>5</td><td>negVROC+neg动量</td><td><span class="badge badge-purple">多2因子</span></td><td class="num pos">+1.06</td><td class="num pos">+108.2%</td><td class="num neg">−52.8%</td><td class="num">61%</td></tr>
+    </tbody>
+  </table>
+
+  <!-- 🐻📉 熊市趋势 -->
+  <h3>🐻📉 熊市趋势 (82天)</h3>
+  <table>
+    <thead><tr><th>排名</th><th>模型</th><th>类型</th><th class="num">夏普</th><th class="num">累计</th><th class="num">回撤</th><th class="num">胜率</th></tr></thead>
+    <tbody>
+      <tr class="best"><td>1 ◄</td><td>动量</td><td><span class="badge badge-accent">单因子</span></td><td class="num pos">+2.55</td><td class="num pos">+71.5%</td><td class="num neg">−19.5%</td><td class="num">66%</td></tr>
+      <tr><td>2</td><td>下行风险</td><td><span class="badge badge-accent">单因子</span></td><td class="num pos">+2.28</td><td class="num pos">+52.4%</td><td class="num neg">−14.0%</td><td class="num">59%</td></tr>
+      <tr><td>3</td><td>neg_负偏度</td><td><span class="badge badge-accent">单因子</span></td><td class="num pos">+2.17</td><td class="num pos">+31.4%</td><td class="num neg">−11.2%</td><td class="num">54%</td></tr>
+      <tr><td>4</td><td>neg_反转效应</td><td><span class="badge badge-accent">单因子</span></td><td class="num pos">+2.14</td><td class="num pos">+65.4%</td><td class="num neg">−20.6%</td><td class="num">60%</td></tr>
+      <tr><td>5</td><td>neg_换手率(反向)</td><td><span class="badge badge-accent">单因子</span></td><td class="num pos">+1.66</td><td class="num pos">+44.3%</td><td class="num neg">−14.1%</td><td class="num">61%</td></tr>
+    </tbody>
+  </table>
+
+  <!-- 🐂💥 牛市高波 -->
+  <h3>🐂💥 牛市高波 (51天)</h3>
+  <table>
+    <thead><tr><th>排名</th><th>模型</th><th>类型</th><th class="num">夏普</th><th class="num">累计</th><th class="num">回撤</th><th class="num">胜率</th></tr></thead>
+    <tbody>
+      <tr class="best"><td>1 ◄</td><td>量价背离</td><td><span class="badge badge-accent">单因子</span></td><td class="num pos">+2.82</td><td class="num pos">+47.0%</td><td class="num neg">−8.7%</td><td class="num">65%</td></tr>
+      <tr><td>2</td><td>换手率(反向)</td><td><span class="badge badge-accent">单因子</span></td><td class="num pos">+2.61</td><td class="num pos">+62.8%</td><td class="num neg">−17.0%</td><td class="num">73%</td></tr>
+      <tr><td>3</td><td>negVROC+量价背离</td><td><span class="badge badge-purple">多2因子</span></td><td class="num pos">+2.30</td><td class="num pos">+33.3%</td><td class="num neg">−11.5%</td><td class="num">69%</td></tr>
+      <tr><td>4</td><td>非流动性</td><td><span class="badge badge-accent">单因子</span></td><td class="num pos">+1.65</td><td class="num pos">+28.2%</td><td class="num neg">−15.0%</td><td class="num">57%</td></tr>
+      <tr><td>5</td><td>VROC情绪(12日)</td><td><span class="badge badge-accent">单因子</span></td><td class="num pos">+1.45</td><td class="num pos">+17.1%</td><td class="num neg">−13.9%</td><td class="num">59%</td></tr>
+    </tbody>
+  </table>
+
+  <!-- 🐻💥 熊市高波 -->
+  <h3>🐻💥 熊市高波 (54天)</h3>
+  <table>
+    <thead><tr><th>排名</th><th>模型</th><th>类型</th><th class="num">夏普</th><th class="num">累计</th><th class="num">回撤</th><th class="num">胜率</th></tr></thead>
+    <tbody>
+      <tr class="best"><td>1 ◄</td><td>negVROC+RSI</td><td><span class="badge badge-purple">多2因子</span></td><td class="num pos">+3.20</td><td class="num pos">+54.1%</td><td class="num neg">−14.7%</td><td class="num">70%</td></tr>
+      <tr><td>2</td><td>neg_VROC情绪(12日)</td><td><span class="badge badge-accent">单因子</span></td><td class="num pos">+2.98</td><td class="num pos">+42.7%</td><td class="num neg">−12.6%</td><td class="num">74%</td></tr>
+      <tr><td>3</td><td>negVROC+neg下行</td><td><span class="badge badge-purple">多2因子</span></td><td class="num pos">+2.67</td><td class="num pos">+39.2%</td><td class="num neg">−15.9%</td><td class="num">70%</td></tr>
+      <tr><td>4</td><td>neg_下行风险</td><td><span class="badge badge-accent">单因子</span></td><td class="num pos">+2.66</td><td class="num pos">+34.6%</td><td class="num neg">−10.8%</td><td class="num">67%</td></tr>
+      <tr><td>5</td><td>RSI超卖</td><td><span class="badge badge-accent">单因子</span></td><td class="num pos">+2.60</td><td class="num pos">+40.3%</td><td class="num neg">−13.2%</td><td class="num">70%</td></tr>
+    </tbody>
+  </table>
+
+  <!-- 💥🔀 高波震荡 -->
+  <h3>💥🔀 高波震荡 (108天)</h3>
+  <table>
+    <thead><tr><th>排名</th><th>模型</th><th>类型</th><th class="num">夏普</th><th class="num">累计</th><th class="num">回撤</th><th class="num">胜率</th></tr></thead>
+    <tbody>
+      <tr class="best"><td>1 ◄</td><td>neg_负偏度</td><td><span class="badge badge-accent">单因子</span></td><td class="num pos">+1.23</td><td class="num pos">+29.8%</td><td class="num neg">−16.6%</td><td class="num">59%</td></tr>
+      <tr><td>2</td><td>neg_VROC情绪(12日)</td><td><span class="badge badge-accent">单因子</span></td><td class="num pos">+1.05</td><td class="num pos">+41.4%</td><td class="num neg">−34.3%</td><td class="num">62%</td></tr>
+      <tr><td>3</td><td>neg_量价背离</td><td><span class="badge badge-accent">单因子</span></td><td class="num pos">+0.96</td><td class="num pos">+31.1%</td><td class="num neg">−34.7%</td><td class="num">52%</td></tr>
+      <tr><td>4</td><td>neg_反转效应</td><td><span class="badge badge-accent">单因子</span></td><td class="num pos">+0.73</td><td class="num pos">+31.7%</td><td class="num neg">−44.1%</td><td class="num">56%</td></tr>
+      <tr><td>5</td><td>negVROC+neg动量</td><td><span class="badge badge-purple">多2因子</span></td><td class="num pos">+0.65</td><td class="num pos">+26.0%</td><td class="num neg">−45.4%</td><td class="num">52%</td></tr>
+    </tbody>
+  </table>
+
+  <!-- 😴🔀 低波盘整 -->
+  <h3>😴🔀 低波盘整 (244天)</h3>
+  <table>
+    <thead><tr><th>排名</th><th>模型</th><th>类型</th><th class="num">夏普</th><th class="num">累计</th><th class="num">回撤</th><th class="num">胜率</th></tr></thead>
+    <tbody>
+      <tr class="best"><td>1 ◄</td><td>动量</td><td><span class="badge badge-accent">单因子</span></td><td class="num pos">+1.09</td><td class="num pos">+113.7%</td><td class="num neg">−42.1%</td><td class="num">57%</td></tr>
+      <tr><td>2</td><td>换手率(反向)</td><td><span class="badge badge-accent">单因子</span></td><td class="num pos">+0.92</td><td class="num pos">+84.1%</td><td class="num neg">−35.9%</td><td class="num">51%</td></tr>
+      <tr><td>3</td><td>negVROC+量价背离</td><td><span class="badge badge-purple">多2因子</span></td><td class="num pos">+0.66</td><td class="num pos">+41.7%</td><td class="num neg">−44.8%</td><td class="num">54%</td></tr>
+      <tr><td>4</td><td>negVROC+neg下行</td><td><span class="badge badge-purple">多2因子</span></td><td class="num pos">+0.63</td><td class="num pos">+37.9%</td><td class="num neg">−42.2%</td><td class="num">56%</td></tr>
+      <tr><td>5</td><td>neg_RSI超卖</td><td><span class="badge badge-accent">单因子</span></td><td class="num pos">+0.59</td><td class="num pos">+46.0%</td><td class="num neg">−50.2%</td><td class="num">55%</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ==================== 5. MAPPING ==================== -->
+<div class="section" id="mapping">
+  <h2>🗺️ 5. 环境→模型映射</h2>
+
+  <table>
+    <thead>
+      <tr><th>环境</th><th>训练最优模型</th><th>类型</th><th class="num">训练夏普</th><th>测试验证</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>🐂📈 牛市趋势</td><td>反转+量价背离</td><td><span class="badge badge-purple">多2因子</span></td><td class="num pos">+1.14</td>
+          <td><span class="stability"><span class="dot dot-unstable"></span> 测试 +0.24</span></td></tr>
+      <tr><td>🐻📉 熊市趋势</td><td>动量</td><td><span class="badge badge-accent">单因子</span></td><td class="num pos">+2.55</td>
+          <td><span class="stability"><span class="dot dot-unstable"></span> 测试 +0.33</span></td></tr>
+      <tr><td>🐂💥 牛市高波</td><td>量价背离</td><td><span class="badge badge-accent">单因子</span></td><td class="num pos">+2.82</td>
+          <td><span class="stability"><span class="dot dot-unstable"></span> 测试 −0.52</span></td></tr>
+      <tr class="best"><td>🐻💥 熊市高波</td><td>negVROC+RSI</td><td><span class="badge badge-purple">多2因子</span></td><td class="num pos">+3.20</td>
+          <td><span class="stability"><span class="dot dot-stable"></span> <strong>测试 +1.74 ✅</strong></span></td></tr>
+      <tr><td>💥🔀 高波震荡</td><td>neg_负偏度</td><td><span class="badge badge-accent">单因子</span></td><td class="num pos">+1.23</td>
+          <td><span class="stability"><span class="dot dot-unstable"></span> 测试 −0.95</span></td></tr>
+      <tr><td>😴🔀 低波盘整</td><td>动量</td><td><span class="badge badge-accent">单因子</span></td><td class="num pos">+1.09</td>
+          <td><span class="stability"><span class="dot dot-unstable"></span> 测试 −0.18</span></td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout danger" style="margin-top:16px;">
+    <div class="title">❌ 映射稳定性警告</div>
+    <p>6组映射中仅 <strong>1组</strong>（熊市高波→negVROC+RSI）在样本外保持有效。
+       牛市高波的映射（量价背离）从训练 +2.82 反转为测试 −0.52；高波震荡的映射（neg_负偏度）从 +1.23 反转为 −0.95。
+       这证明<strong>基于短期样本的环境→最优模型拟合是不可靠的</strong>。</p>
+  </div>
+</div>
+
+<!-- ==================== 6. TEST ==================== -->
+<div class="section" id="test">
+  <h2>📈 6. 测试期回测结果 (2022-2026)</h2>
+
+  <div class="card-grid">
+    <div class="card">
+      <div class="label">v4 自适应</div>
+      <table style="font-size: 0.9em;">
+        <tr><td>夏普比</td><td class="num pos">+0.33</td></tr>
+        <tr><td>累计收益</td><td class="num pos">+16.1%</td></tr>
+        <tr><td>最大回撤</td><td class="num neg">−25.3%</td></tr>
+        <tr><td>Calmar</td><td class="num">+0.18</td></tr>
+        <tr><td>胜率</td><td class="num">54%</td></tr>
+      </table>
+    </div>
+    <div class="card" style="border-color: var(--green);">
+      <div class="label">negVROC 单因子 ⭐ 最稳健</div>
+      <table style="font-size: 0.9em;">
+        <tr><td>夏普比</td><td class="num pos">+0.44</td></tr>
+        <tr><td>累计收益</td><td class="num pos">+18.5%</td></tr>
+        <tr><td>最大回撤</td><td class="num neg">−10.8%</td></tr>
+        <tr><td>Calmar</td><td class="num">+0.43</td></tr>
+        <tr><td>胜率</td><td class="num">55%</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <div class="label">反转+neg下行+negVROC</div>
+      <table style="font-size: 0.9em;">
+        <tr><td>夏普比</td><td class="num pos">+0.17</td></tr>
+        <tr><td>累计收益</td><td class="num pos">+5.9%</td></tr>
+        <tr><td>最大回撤</td><td class="num neg">−15.4%</td></tr>
+        <tr><td>Calmar</td><td class="num">+0.17</td></tr>
+        <tr><td>胜率</td><td class="num">51%</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <h3>测试期模型切换 (共63次)</h3>
+  <div class="callout">
+    <p>测试期4年间共发生63次环境切换，平均每年约16次。高频切换叠加不稳定映射是过拟合的根源之一。</p>
+  </div>
+</div>
+
+<!-- ==================== 7. OVERFIT ==================== -->
+<div class="section" id="overfit">
+  <h2>🔍 7. 过拟合分析</h2>
+
+  <table>
+    <thead>
+      <tr><th>模型</th><th class="num">训练夏普</th><th></th><th class="num">测试夏普</th><th class="num">衰减幅度</th><th>判定</th></tr>
+    </thead>
+    <tbody>
+      <tr class="worst">
+        <td>v4 自适应 (2019训练)</td>
+        <td class="num pos">+1.74</td>
+        <td class="arrow arrow-down">→</td>
+        <td class="num pos">+0.33</td>
+        <td class="num neg">−80.9%</td>
+        <td><span class="badge badge-red">⚠ 明显过拟合</span></td>
+      </tr>
+      <tr class="best">
+        <td>negVROC (单因子)</td>
+        <td class="num pos">+0.59</td>
+        <td class="arrow arrow-down">→</td>
+        <td class="num pos">+0.44</td>
+        <td class="num orange">−25.9%</td>
+        <td><span class="badge badge-green">⚡ 轻度衰减</span></td>
+      </tr>
+      <tr>
+        <td>反转+neg下行+negVROC</td>
+        <td class="num pos">+0.51</td>
+        <td class="arrow arrow-down">→</td>
+        <td class="num pos">+0.17</td>
+        <td class="num neg">−67.2%</td>
+        <td><span class="badge badge-red">⚠ 明显过拟合</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="card-grid" style="margin-top: 20px; grid-template-columns: repeat(3, 1fr);">
+    <div class="card red">
+      <div class="label">v4 夏普衰减</div>
+      <div class="value">−80.9%</div>
+      <div class="detail">1.74 → 0.33 | 训练期越好，过拟合越严重</div>
+    </div>
+    <div class="card green">
+      <div class="label">negVROC 夏普衰减</div>
+      <div class="value">−25.9%</div>
+      <div class="detail">0.59 → 0.44 | 简单模型更稳健</div>
+    </div>
+    <div class="card accent">
+      <div class="label">negVROC 回撤优势</div>
+      <div class="value">−10.8%</div>
+      <div class="detail">vs v4的 −25.3% | 风险控制远优于自适应</div>
+    </div>
+  </div>
+
+  <div class="callout warn" style="margin-top: 16px;">
+    <div class="title">💡 过拟合规律</div>
+    <p><strong>训练期夏普越高 → 样本外衰减越严重。</strong> v4 通过在每个环境挑选"最优"模型来人为放大训练期指标，
+       但这些"最优"很大程度上是噪声拟合。negVROC 训练期夏普仅 0.59（看似不起眼），但正因为不追求极端拟合，
+       反而在样本外保持了稳健性。</p>
+  </div>
+</div>
+
+<!-- ==================== 8. YEARLY ==================== -->
+<div class="section" id="yearly">
+  <h2>📅 8. 测试期年度明细</h2>
+
+  <table>
+    <thead>
+      <tr><th>年份</th><th class="num">v4 自适应</th><th class="num">negVROC</th><th class="num">反转+neg下行+negVROC</th><th>主导环境</th><th>v4使用模型</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>2022</strong></td>
+        <td class="num neg">−21.8%</td>
+        <td class="num pos">+6.4%</td>
+        <td class="num pos">+12.2%</td>
+        <td>🐻💥 熊市高波</td>
+        <td>negVROC+RSI</td>
+      </tr>
+      <tr>
+        <td><strong>2023</strong></td>
+        <td class="num pos">+25.0%</td>
+        <td class="num neg">−1.4%</td>
+        <td class="num neg">−4.4%</td>
+        <td>🐻💥 熊市高波</td>
+        <td>negVROC+RSI</td>
+      </tr>
+      <tr>
+        <td><strong>2024</strong></td>
+        <td class="num pos">+7.1%</td>
+        <td class="num pos">+4.8%</td>
+        <td class="num pos">+4.1%</td>
+        <td>💥🔀 高波震荡</td>
+        <td>neg_负偏度</td>
+      </tr>
+      <tr>
+        <td><strong>2025</strong></td>
+        <td class="num pos">+8.3%</td>
+        <td class="num pos">+1.9%</td>
+        <td class="num neg">−4.6%</td>
+        <td>🐂📈 牛市趋势</td>
+        <td>反转+量价背离</td>
+      </tr>
+      <tr>
+        <td><strong>2026</strong></td>
+        <td class="num pos">+2.2%</td>
+        <td class="num pos">+5.8%</td>
+        <td class="num neg">−0.7%</td>
+        <td>💥🔀 高波震荡</td>
+        <td>neg_负偏度</td>
+      </tr>
+    </tbody>
+    <tfoot>
+      <tr style="border-top: 2px solid var(--border); font-weight: 700;">
+        <td>累计</td>
+        <td class="num pos">+16.1%</td>
+        <td class="num pos">+18.5%</td>
+        <td class="num pos">+5.9%</td>
+        <td colspan="2"></td>
+      </tr>
+    </tfoot>
+  </table>
+
+  <div class="callout">
+    <div class="title">📊 年度分析</div>
+    <p><strong>2022</strong>: v4 大亏 −21.8%，因为高波震荡环境使用 neg_负偏度 完全失效。同年 negVROC +6.4%。<br>
+       <strong>2023</strong>: v4 表现最好 +25.0%，主要受益于熊市高波环境中 negVROC+RSI 映射生效。<br>
+       <strong>negVROC</strong> 是唯一在 5/5 年均保持正收益（或极小亏损 -1.4%）的模型，波动极低。</p>
+  </div>
+</div>
+
+<!-- ==================== 9. ENV PERF ==================== -->
+<div class="section" id="env-perf">
+  <h2>🎯 9. 测试期各环境表现</h2>
+
+  <table>
+    <thead>
+      <tr><th>环境</th><th class="num">天数</th><th>使用模型</th><th class="num">训练夏普</th><th class="num">测试夏普</th><th class="num">累计收益</th><th class="num">回撤</th><th>稳定性</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>🐂📈 牛市趋势</td><td class="num">161</td><td>反转+量价背离</td>
+        <td class="num pos">+1.14</td><td class="num pos">+0.24</td><td class="num pos">+8.3%</td><td class="num neg">−42.8%</td>
+        <td><span class="badge badge-orange">衰减79%</span></td>
+      </tr>
+      <tr>
+        <td>🐻📉 熊市趋势</td><td class="num">117</td><td>动量</td>
+        <td class="num pos">+2.55</td><td class="num pos">+0.33</td><td class="num pos">+9.1%</td><td class="num neg">−30.4%</td>
+        <td><span class="badge badge-red">衰减87%</span></td>
+      </tr>
+      <tr class="worst">
+        <td>🐂💥 牛市高波</td><td class="num">153</td><td>量价背离</td>
+        <td class="num pos">+2.82</td><td class="num neg">−0.52</td><td class="num neg">−18.9%</td><td class="num neg">−30.8%</td>
+        <td><span class="badge badge-red">❌ 反转</span></td>
+      </tr>
+      <tr class="best">
+        <td>🐻💥 熊市高波</td><td class="num">164</td><td>negVROC+RSI</td>
+        <td class="num pos">+3.20</td><td class="num pos">+1.74</td><td class="num pos">+115.4%</td><td class="num neg">−25.9%</td>
+        <td><span class="badge badge-green">✅ 稳定</span></td>
+      </tr>
+      <tr class="worst">
+        <td>💥🔀 高波震荡</td><td class="num">260</td><td>neg_负偏度</td>
+        <td class="num pos">+1.23</td><td class="num neg">−0.95</td><td class="num neg">−35.4%</td><td class="num neg">−46.9%</td>
+        <td><span class="badge badge-red">❌ 反转</span></td>
+      </tr>
+      <tr>
+        <td>😴🔀 低波盘整</td><td class="num">191</td><td>动量</td>
+        <td class="num pos">+1.09</td><td class="num neg">−0.18</td><td class="num neg">−15.2%</td><td class="num neg">−49.6%</td>
+        <td><span class="badge badge-red">❌ 反转</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout danger">
+    <div class="title">💥 关键风险</div>
+    <p>测试期占比最大的环境"高波震荡"(24.9%, 260天) 使用 neg_负偏度 模型，夏普从训练 +1.23 反转至 −0.95，
+       产生 −35.4% 的累计亏损。这一个环境的失败几乎拖垮了整个策略。
+       <strong>唯一成功的映射：熊市高波→negVROC+RSI</strong>，贡献了 +115.4% 的累计收益。</p>
+  </div>
+</div>
+
+<!-- ==================== 10. HEATMAP ==================== -->
+<div class="section" id="heatmap">
+  <h2>🌡️ 10. Sharpe热力图 — 训练 vs 测试</h2>
+
+  <p style="color: var(--text-muted); margin-bottom: 12px;">
+    每个因子在每个环境下的训练期与测试期夏普比对比。
+    <span class="badge badge-accent">蓝框=训练</span> <span class="badge badge-purple">紫框=测试</span>
+    同符号且>0.5 = <span style="color:var(--green)">稳定</span>；符号反转 = <span style="color:var(--red)">不稳定</span>
+  </p>
+
+  <div class="heatmap-wrap">
+    <table class="heatmap">
+      <thead>
+        <tr>
+          <th rowspan="2" style="text-align:left;">模型</th>
+          <th colspan="2" class="env-header" style="background:rgba(26,99,52,0.2);">🐂📈 牛市趋势</th>
+          <th colspan="2" class="env-header" style="background:rgba(110,27,27,0.2);">🐻📉 熊市趋势</th>
+          <th colspan="2" class="env-header" style="background:rgba(45,90,30,0.2);">🐂💥 牛市高波</th>
+          <th colspan="2" class="env-header" style="background:rgba(139,32,32,0.2);">🐻💥 熊市高波</th>
+          <th colspan="2" class="env-header" style="background:rgba(109,76,29,0.2);">💥🔀 高波震荡</th>
+          <th colspan="2" class="env-header" style="background:rgba(45,55,72,0.2);">😴🔀 低波盘整</th>
+        </tr>
+        <tr>
+          <th style="color:var(--accent);">训练</th><th style="color:var(--purple);">测试</th>
+          <th style="color:var(--accent);">训练</th><th style="color:var(--purple);">测试</th>
+          <th style="color:var(--accent);">训练</th><th style="color:var(--purple);">测试</th>
+          <th style="color:var(--accent);">训练</th><th style="color:var(--purple);">测试</th>
+          <th style="color:var(--accent);">训练</th><th style="color:var(--purple);">测试</th>
+          <th style="color:var(--accent);">训练</th><th style="color:var(--purple);">测试</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="model-name">小市值</td>
+          <td class="hm-05">+0.62</td><td class="hm-1">+1.27</td>
+          <td class="hm-n05">−0.61</td><td class="hm-05">+0.80</td>
+          <td class="hm-0">+0.34</td><td class="hm-0">+0.23</td>
+          <td class="hm-n2">−1.65</td><td class="hm-0">−0.05</td>
+          <td class="hm-0">+0.40</td><td class="hm-1">+1.17</td>
+          <td class="hm-0">+0.18</td><td class="hm-n1">−0.85</td>
+        </tr>
+        <tr>
+          <td class="model-name">neg_动量</td>
+          <td class="hm-05">+0.79</td><td class="hm-1">+1.33</td>
+          <td class="hm-n2">−2.55</td><td class="hm-n05">−0.33</td>
+          <td class="hm-1">+1.25</td><td class="hm-n05">−0.59</td>
+          <td class="hm-n05">−0.26</td><td class="hm-0">−0.13</td>
+          <td class="hm-0">−0.04</td><td class="hm-05">+0.51</td>
+          <td class="hm-n1">−1.09</td><td class="hm-0">+0.18</td>
+        </tr>
+        <tr>
+          <td class="model-name">换手率(反向)</td>
+          <td class="hm-0">+0.29</td><td class="hm-0">−0.01</td>
+          <td class="hm-n2">−1.66</td><td class="hm-0">−0.19</td>
+          <td class="hm-2">+2.61</td><td class="hm-n05">−0.41</td>
+          <td class="hm-n05">−0.64</td><td class="hm-0">−0.09</td>
+          <td class="hm-n05">−0.40</td><td class="hm-05">+0.72</td>
+          <td class="hm-05">+0.92</td><td class="hm-0">+0.38</td>
+        </tr>
+        <tr>
+          <td class="model-name">反转效应</td>
+          <td class="hm-1">+1.09</td><td class="hm-0">+0.40</td>
+          <td class="hm-n2">−2.14</td><td class="hm-0">+0.18</td>
+          <td class="hm-0">−0.18</td><td class="hm-05">+0.50</td>
+          <td class="hm-1">+1.17</td><td class="hm-1">+1.06</td>
+          <td class="hm-n05">−0.73</td><td class="hm-0">+0.04</td>
+          <td class="hm-0">−0.11</td><td class="hm-n1">−0.96</td>
+        </tr>
+        <tr style="background: rgba(63,185,80,0.05);">
+          <td class="model-name"><strong>neg_VROC情绪(12日)</strong></td>
+          <td class="hm-05">+0.69</td><td class="hm-0">−0.13</td>
+          <td class="hm-0">+0.08</td><td class="hm-1">+1.20</td>
+          <td class="hm-n1">−1.45</td><td class="hm-1">+1.46</td>
+          <td class="hm-2" style="border:2px solid var(--green);">+2.98</td><td class="hm-1" style="border:2px solid var(--green);">+1.52</td>
+          <td class="hm-1">+1.05</td><td class="hm-05">+0.59</td>
+          <td class="hm-0">+0.35</td><td class="hm-n05">−0.46</td>
+        </tr>
+        <tr>
+          <td class="model-name">RSI超卖</td>
+          <td class="hm-05">+0.79</td><td class="hm-n05">−0.73</td>
+          <td class="hm-n1">−0.92</td><td class="hm-05">+0.67</td>
+          <td class="hm-n1">−1.15</td><td class="hm-05">+0.89</td>
+          <td class="hm-2">+2.60</td><td class="hm-1">+1.42</td>
+          <td class="hm-n05">−0.56</td><td class="hm-0">−0.06</td>
+          <td class="hm-n05">−0.59</td><td class="hm-n2">−1.99</td>
+        </tr>
+        <tr>
+          <td class="model-name">非流动性</td>
+          <td class="hm-05">+0.51</td><td class="hm-0">+0.15</td>
+          <td class="hm-n05">−0.63</td><td class="hm-0">−0.00</td>
+          <td class="hm-1">+1.65</td><td class="hm-0">−0.08</td>
+          <td class="hm-n2">−2.36</td><td class="hm-n05">−0.47</td>
+          <td class="hm-0">+0.33</td><td class="hm-1">+0.97</td>
+          <td class="hm-0">−0.04</td><td class="hm-0">+0.08</td>
+        </tr>
+        <tr>
+          <td class="model-name">neg_负偏度</td>
+          <td class="hm-05">+0.79</td><td class="hm-2">+2.11</td>
+          <td class="hm-2">+2.17</td><td class="hm-0">+0.35</td>
+          <td class="hm-n1">−0.83</td><td class="hm-1">+1.38</td>
+          <td class="hm-n2">−1.84</td><td class="hm-n2">−1.80</td>
+          <td class="hm-1" style="border:2px solid var(--red);">+1.23</td><td class="hm-n1" style="border:2px solid var(--red);">−0.95</td>
+          <td class="hm-n05">−0.44</td><td class="hm-0">+0.20</td>
+        </tr>
+        <tr>
+          <td class="model-name">量价背离</td>
+          <td class="hm-1">+1.12</td><td class="hm-0">−0.06</td>
+          <td class="hm-0">−0.19</td><td class="hm-n1">−1.33</td>
+          <td class="hm-2" style="border:2px solid var(--red);">+2.82</td><td class="hm-n05" style="border:2px solid var(--red);">−0.52</td>
+          <td class="hm-1">+1.46</td><td class="hm-05">+0.84</td>
+          <td class="hm-n1">−0.96</td><td class="hm-1">+1.83</td>
+          <td class="hm-0">+0.42</td><td class="hm-n05">−0.45</td>
+        </tr>
+        <tr>
+          <td class="model-name">neg_下行风险</td>
+          <td class="hm-0">+0.02</td><td class="hm-n05">−0.49</td>
+          <td class="hm-n2">−2.28</td><td class="hm-0">−0.02</td>
+          <td class="hm-n05">−0.79</td><td class="hm-0">+0.31</td>
+          <td class="hm-2" style="border:2px solid var(--green);">+2.66</td><td class="hm-1" style="border:2px solid var(--green);">+1.81</td>
+          <td class="hm-0">−0.32</td><td class="hm-0">+0.29</td>
+          <td class="hm-0">+0.27</td><td class="hm-n1">−0.98</td>
+        </tr>
+        <tr style="background: rgba(63,185,80,0.05);">
+          <td class="model-name"><strong>反转+neg下行+negVROC</strong></td>
+          <td class="hm-05">+0.75</td><td class="hm-0">+0.09</td>
+          <td class="hm-n1">−1.47</td><td class="hm-0">−0.03</td>
+          <td class="hm-0">−0.06</td><td class="hm-05">+0.70</td>
+          <td class="hm-2" style="border:2px solid var(--green);">+2.30</td><td class="hm-1" style="border:2px solid var(--green);">+1.80</td>
+          <td class="hm-n05">−0.55</td><td class="hm-0">+0.26</td>
+          <td class="hm-0">+0.45</td><td class="hm-n1">−1.27</td>
+        </tr>
+        <tr style="background: rgba(63,185,80,0.08);">
+          <td class="model-name"><strong>negVROC+RSI ⭐</strong></td>
+          <td class="hm-05">+0.65</td><td class="hm-n05">−0.67</td>
+          <td class="hm-n05">−0.48</td><td class="hm-1">+1.24</td>
+          <td class="hm-n1">−1.08</td><td class="hm-1">+1.38</td>
+          <td class="hm-3" style="border:3px solid var(--green); box-shadow: 0 0 8px rgba(63,185,80,0.3);">+3.20</td>
+          <td class="hm-1" style="border:3px solid var(--green); box-shadow: 0 0 8px rgba(63,185,80,0.3);">+1.76</td>
+          <td class="hm-0">−0.03</td><td class="hm-0">+0.35</td>
+          <td class="hm-0">−0.21</td><td class="hm-n2">−1.78</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div style="margin-top: 16px;">
+    <h3>热力图关键洞察</h3>
+    <div class="card-grid" style="grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));">
+      <div class="card" style="border-left: 3px solid var(--green);">
+        <h3 style="margin: 0 0 8px; color: var(--green);">✅ 跨周期稳定组合 (训→测均正且>0.5)</h3>
+        <table style="font-size: 0.85em;">
+          <tr><td>🐻💥→negVROC+RSI</td><td class="num pos">+3.20→+1.76</td><td><span class="badge badge-green">最稳定</span></td></tr>
+          <tr><td>🐻💥→neg_下行风险</td><td class="num pos">+2.66→+1.81</td><td><span class="badge badge-green">稳定</span></td></tr>
+          <tr><td>🐻💥→neg_VROC</td><td class="num pos">+2.98→+1.52</td><td><span class="badge badge-green">稳定</span></td></tr>
+          <tr><td>🐻💥→反转+neg下行+negVROC</td><td class="num pos">+2.30→+1.80</td><td><span class="badge badge-green">稳定</span></td></tr>
+          <tr><td>🐻💥→反转效应</td><td class="num pos">+1.17→+1.06</td><td><span class="badge badge-green">稳定</span></td></tr>
+        </table>
+      </div>
+      <div class="card" style="border-left: 3px solid var(--red);">
+        <h3 style="margin: 0 0 8px; color: var(--red);">❌ 完全反转组合 (训练正→测试负)</h3>
+        <table style="font-size: 0.85em;">
+          <tr><td>💥🔀→neg_负偏度</td><td class="num neg">+1.23→−0.95</td><td><span class="badge badge-red">反转</span></td></tr>
+          <tr><td>🐂💥→量价背离</td><td class="num neg">+2.82→−0.52</td><td><span class="badge badge-red">反转</span></td></tr>
+          <tr><td>🐂💥→换手率</td><td class="num neg">+2.61→−0.41</td><td><span class="badge badge-red">反转</span></td></tr>
+          <tr><td>😴🔀→动量</td><td class="num neg">+1.09→−0.18</td><td><span class="badge badge-red">反转</span></td></tr>
+          <tr><td>😴🔀→RSI</td><td class="num neg">−0.59→−1.99</td><td><span class="badge badge-red">恶化</span></td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout success" style="margin-top: 16px;">
+    <div class="title">🔑 热力图核心结论</div>
+    <p><strong>熊市高波环境是唯一具有因子持续性的环境。</strong> 在该环境下，negVROC、RSI、下行风险相关因子在训练和测试期均保持强正夏普。
+       这可能反映了一个真实的市场规律：恐慌性下跌中，超卖反弹型因子（VROC回归、RSI超卖）具有持续的结构性溢价。
+       其他环境下的因子有效性大多是随机噪声。</p>
+  </div>
+</div>
+
+<!-- ==================== 11. CONCLUSION ==================== -->
+<div class="section" id="conclusion">
+  <h2>📝 11. 最终结论与建议</h2>
+
+  <div class="card-grid" style="grid-template-columns: 1fr 1fr;">
+    <div class="card" style="border-top: 3px solid var(--red);">
+      <h3 style="margin: 0 0 12px; color: var(--red);">❌ 不推荐</h3>
+      <p style="font-size: 0.92em; color: var(--text-muted);">
+        <strong>全环境自适应切换 (v4)</strong><br>
+        训练期指标虚高（夏普 1.74），样本外衰减 81%。6组映射仅1组稳定，
+        策略的收益主要来自该1组映射，其余5组贡献负收益。
+        高频切换（63次/4年）增加交易成本和模型风险。
+      </p>
+    </div>
+    <div class="card" style="border-top: 3px solid var(--green);">
+      <h3 style="margin: 0 0 12px; color: var(--green);">✅ 推荐方案</h3>
+      <p style="font-size: 0.92em; color: var(--text-muted);">
+        <strong>negVROC 固定模型 + 熊市高波条件增强</strong><br>
+        基线使用 negVROC 单因子（衰减仅 26%，最大回撤 −10.8%）。
+        当检测到"熊市高波"环境时，叠加 RSI 因子构成 negVROC+RSI 组合，
+        利用唯一稳定的环境→因子关系获取额外 alpha。
+      </p>
+    </div>
+  </div>
+
+  <h3 style="margin-top: 24px;">量化结论汇总</h3>
+  <table>
+    <thead>
+      <tr><th>结论</th><th>证据</th><th>可信度</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>环境自适应策略存在严重过拟合</td>
+        <td>两次独立CV (短期165%衰减, 长期81%衰减)</td>
+        <td><span class="badge badge-green">高</span></td>
+      </tr>
+      <tr>
+        <td>negVROC 单因子是最稳健选择</td>
+        <td>短期CV衰减25.9%, 长期CV衰减25.9%, 回撤最低</td>
+        <td><span class="badge badge-green">高</span></td>
+      </tr>
+      <tr>
+        <td>熊市高波→negVROC+RSI 是唯一稳定映射</td>
+        <td>训练+3.20→测试+1.76, 两个不同训练期均一致</td>
+        <td><span class="badge badge-green">高</span></td>
+      </tr>
+      <tr>
+        <td>大部分因子在不同环境下的有效性是噪声</td>
+        <td>热力图中多数组合训练→测试符号反转</td>
+        <td><span class="badge badge-green">高</span></td>
+      </tr>
+      <tr>
+        <td>训练期夏普越高→样本外衰减越严重</td>
+        <td>v4(1.74→0.33) vs negVROC(0.59→0.44)</td>
+        <td><span class="badge badge-accent">中</span></td>
+      </tr>
+      <tr>
+        <td>恐慌超卖因子在熊市高波有结构性溢价</td>
+        <td>negVROC/RSI/下行风险在该环境跨周期稳定</td>
+        <td><span class="badge badge-accent">中</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout success" style="margin-top: 20px;">
+    <div class="title">🎯 最终推荐策略</div>
+    <p style="font-size: 1em;">
+      <strong>negVROC 固定基线 + 熊市高波条件叠加 RSI</strong><br><br>
+      ① 默认使用 negVROC 单因子选股（夏普 0.44, 回撤 −10.8%）<br>
+      ② 当环境检测为"熊市高波"时，自动切换至 negVROC+RSI 组合<br>
+      ③ 不做其他环境的模型切换（噪声大于信号）<br>
+      ④ 预期表现：整体夏普 0.5+, 回撤 &lt;15%, 年化 5-10%
+    </p>
+  </div>
+</div>
+
+<!-- Footer -->
+<div style="text-align: center; padding: 40px 0; color: var(--text-dim); font-size: 0.85em; border-top: 1px solid var(--border); margin-top: 40px;">
+  <p>长周期交叉验证报告 | 训练 2019-2021 → 测试 2022-2026</p>
+  <p>生成时间: 2026-05-28 | 中证500 (排除科创/创业/北交/ST) | 834只股票 | 31个候选模型</p>
+  <p style="margin-top: 8px;">quant_learning 量化因子研究框架</p>
+</div>
+
+</div>
+</body>
+</html>

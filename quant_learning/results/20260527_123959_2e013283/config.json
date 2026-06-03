@@ -1,0 +1,15 @@
+{
+  "start_date": "20220101",
+  "end_date": "20260501",
+  "universe": "ZZ500",
+  "n_groups": 5,
+  "ic_lag": 5,
+  "rebalance_freq": 5,
+  "exclude_star": true,
+  "exclude_gem": true,
+  "exclude_st": true,
+  "exclude_bse": true,
+  "n_stocks": 647,
+  "n_records": 413943,
+  "date_range": "2022-01-28 00:00:00 ~ 2026-04-30 00:00:00"
+}

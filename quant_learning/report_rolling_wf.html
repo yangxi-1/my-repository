@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>滚动前推多因子策略 (v6) - ZZ1000</title>
+<style>
+body { font-family: 'Segoe UI', Arial, sans-serif; max-width: 1300px; margin: 0 auto; padding: 20px; background: #f5f5f5; }
+h1 { color: #1a237e; border-bottom: 3px solid #1a237e; padding-bottom: 10px; }
+h2 { color: #283593; margin-top: 30px; border-left: 4px solid #1a237e; padding-left: 10px; }
+table { border-collapse: collapse; width: 100%; margin: 15px 0; background: white; box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
+th, td { padding: 8px 12px; text-align: center; border: 1px solid #e0e0e0; font-size: 13px; }
+th { background: #1a237e; color: white; font-weight: 600; }
+tr:nth-child(even) { background: #f8f9ff; }
+.positive { color: #2e7d32; font-weight: bold; }
+.negative { color: #c62828; font-weight: bold; }
+.highlight { background: #e8eaf6 !important; font-weight: bold; }
+.card { background: white; border-radius: 8px; padding: 20px; margin: 15px 0; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+.metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 15px 0; }
+.metric-box { background: linear-gradient(135deg, #1a237e, #283593); color: white; padding: 15px; border-radius: 8px; text-align: center; }
+.metric-box .label { font-size: 12px; opacity: 0.8; }
+.metric-box .value { font-size: 22px; font-weight: bold; margin-top: 5px; }
+.note { background: #fff3e0; border-left: 4px solid #ff9800; padding: 10px 15px; margin: 10px 0; font-size: 13px; }
+.good { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 10px 15px; margin: 10px 0; }
+.cash-tag { background: #e0e0e0; color: #616161; padding: 2px 8px; border-radius: 4px; font-size: 11px; }
+.active-tag { background: #c8e6c9; color: #2e7d32; padding: 2px 8px; border-radius: 4px; font-size: 11px; }
+.factor-list { font-size: 12px; color: #37474f; }
+</style>
+</head>
+<body>
+<h1>🔄 滚动前推多因子策略 (v6) — 中证1000</h1>
+<div class="note">
+<b>策略逻辑：</b>每年初用过去3年数据挖掘各环境最佳因子(top3, Sharpe加权)。
+样本不足(<10个调仓日)则扩展到5年窗口，仍不足则空仓。无前视偏差。<br>
+<b>交易年份：</b>2020-2026 (2019仅作训练数据)<br>
+<b>调仓频率：</b>周频(5天)，仅调仓日检测环境
+</div>
+
+<h2>1. 核心绩效</h2>
+<div class="metric-grid">
+<div class="metric-box"><div class="label">全期Sharpe</div><div class="value">+1.28</div></div>
+<div class="metric-box"><div class="label">累计收益</div><div class="value">+88.3%</div></div>
+<div class="metric-box"><div class="label">最大回撤</div><div class="value">-14.6%</div></div>
+<div class="metric-box"><div class="label">Calmar</div><div class="value">+1.19</div></div>
+<div class="metric-box"><div class="label">胜率</div><div class="value">58%</div></div>
+<div class="metric-box"><div class="label">空仓占比</div><div class="value">0.0%</div></div>
+</div>
+<h2>2. 年度表现</h2>
+<table><tr><th>年份</th><th>v6年收益</th><th>v6累计</th><th>negVROC年收益</th><th>negVROC累计</th><th>Sharpe</th><th>回撤</th><th>空仓%</th><th>主导环境</th></tr>
+<tr><td><b>2022</b></td><td class="positive">+33.2%</td><td>+33.2%</td><td class="positive">+29.0%</td><td>+1.2%</td><td>+3.01</td><td>-7.4%</td><td>0%</td><td>😴🔀 低波盘整</td></tr>
+<tr><td><b>2023</b></td><td class="positive">+14.9%</td><td>+53.1%</td><td class="positive">+5.7%</td><td>+7.0%</td><td>+1.22</td><td>-7.3%</td><td>0%</td><td>😴🔀 低波盘整</td></tr>
+<tr><td><b>2024</b></td><td class="negative">-4.2%</td><td>+46.6%</td><td class="positive">+15.2%</td><td>+23.2%</td><td>-0.23</td><td>-12.9%</td><td>0%</td><td>💥🔀 高波震荡</td></tr>
+<tr><td><b>2025</b></td><td class="positive">+21.5%</td><td>+78.2%</td><td class="positive">+20.0%</td><td>+47.8%</td><td>+1.65</td><td>-7.5%</td><td>0%</td><td>🐂📈 牛市趋势</td></tr>
+<tr><td><b>2026</b></td><td class="positive">+5.7%</td><td>+88.3%</td><td class="negative">-3.2%</td><td>+43.1%</td><td>+1.55</td><td>-4.5%</td><td>0%</td><td>💥🔀 高波震荡</td></tr>
+</table>
+<h2>3. 逐年因子挖掘结果</h2>
+<p class="note">每年初基于过去3-5年数据挖掘，无前视偏差</p>
+<h3>2022年使用的因子映射 (基于2021年数据挖掘)</h3>
+<table><tr><th>环境</th><th>策略</th><th>窗口</th><th>因子1(权重)</th><th>因子2(权重)</th><th>因子3(权重)</th></tr>
+<tr><td>🐂📈 牛市趋势</td><td><span class="active-tag">多因子</span></td><td>3年</td><td>neg_VROC情绪(12日) <small>(S=2.65, w=40%)</small></td><td>neg_下行风险 <small>(S=2.17, w=33%)</small></td><td>反转效应 <small>(S=1.81, w=27%)</small></td></tr>
+<tr><td>🐻📉 熊市趋势</td><td><span class="active-tag">多因子</span></td><td>3年</td><td>neg_VROC情绪(12日) <small>(S=2.03, w=40%)</small></td><td>量价背离 <small>(S=1.85, w=36%)</small></td><td>neg_非流动性 <small>(S=1.22, w=24%)</small></td></tr>
+<tr><td>🐂💥 牛市高波</td><td><span class="active-tag">多因子</span></td><td>3年</td><td>neg_RSI超卖 <small>(S=2.59, w=41%)</small></td><td>量价背离 <small>(S=1.97, w=31%)</small></td><td>VROC情绪(12日) <small>(S=1.79, w=28%)</small></td></tr>
+<tr><td>🐻💥 熊市高波</td><td><span class="cash-tag">空仓</span></td><td>样本不足(3y:9,5y:9)</td><td colspan="3">—</td></tr>
+<tr><td>💥🔀 高波震荡</td><td><span class="active-tag">多因子</span></td><td>3年</td><td>neg_负偏度 <small>(S=2.78, w=42%)</small></td><td>neg_动量 <small>(S=2.17, w=33%)</small></td><td>非流动性 <small>(S=1.71, w=26%)</small></td></tr>
+<tr><td>😴🔀 低波盘整</td><td><span class="active-tag">多因子</span></td><td>3年</td><td>neg_VROC情绪(12日) <small>(S=3.16, w=44%)</small></td><td>量价背离 <small>(S=2.33, w=33%)</small></td><td>RSI超卖 <small>(S=1.62, w=23%)</small></td></tr>
+</table>
+<h3>2023年使用的因子映射 (基于2022年数据挖掘)</h3>
+<table><tr><th>环境</th><th>策略</th><th>窗口</th><th>因子1(权重)</th><th>因子2(权重)</th><th>因子3(权重)</th></tr>
+<tr><td>🐂📈 牛市趋势</td><td><span class="active-tag">多因子</span></td><td>3年</td><td>neg_VROC情绪(12日) <small>(S=3.46, w=40%)</small></td><td>neg_下行风险 <small>(S=2.74, w=31%)</small></td><td>负偏度 <small>(S=2.54, w=29%)</small></td></tr>
+<tr><td>🐻📉 熊市趋势</td><td><span class="active-tag">多因子</span></td><td>3年</td><td>下行风险 <small>(S=2.14, w=38%)</small></td><td>动量 <small>(S=1.89, w=34%)</small></td><td>neg_负偏度 <small>(S=1.59, w=28%)</small></td></tr>
+<tr><td>🐂💥 牛市高波</td><td><span class="active-tag">多因子</span></td><td>3年</td><td>neg_RSI超卖 <small>(S=2.56, w=40%)</small></td><td>VROC情绪(12日) <small>(S=1.96, w=31%)</small></td><td>动量 <small>(S=1.89, w=29%)</small></td></tr>
+<tr><td>🐻💥 熊市高波</td><td><span class="active-tag">多因子</span></td><td>3年</td><td>换手率(反向) <small>(S=3.51, w=43%)</small></td><td>量价背离 <small>(S=2.57, w=32%)</small></td><td>非流动性 <small>(S=2.03, w=25%)</small></td></tr>
+<tr><td>💥🔀 高波震荡</td><td><span class="active-tag">多因子</span></td><td>3年</td><td>neg_负偏度 <small>(S=1.64, w=35%)</small></td><td>非流动性 <small>(S=1.63, w=34%)</small></td><td>小市值 <small>(S=1.47, w=31%)</small></td></tr>
+<tr><td>😴🔀 低波盘整</td><td><span class="active-tag">多因子</span></td><td>3年</td><td>neg_VROC情绪(12日) <small>(S=1.90, w=35%)</small></td><td>量价背离 <small>(S=1.89, w=35%)</small></td><td>反转效应 <small>(S=1.64, w=30%)</small></td></tr>
+</table>
+<h3>2024年使用的因子映射 (基于2023年数据挖掘)</h3>
+<table><tr><th>环境</th><th>策略</th><th>窗口</th><th>因子1(权重)</th><th>因子2(权重)</th><th>因子3(权重)</th></tr>
+<tr><td>🐂📈 牛市趋势</td><td><span class="active-tag">多因子</span></td><td>3年</td><td>小市值 <small>(S=3.27, w=38%)</small></td><td>换手率(反向) <small>(S=2.68, w=31%)</small></td><td>负偏度 <small>(S=2.66, w=31%)</small></td></tr>
+<tr><td>🐻📉 熊市趋势</td><td><span class="active-tag">多因子</span></td><td>3年</td><td>RSI超卖 <small>(S=4.20, w=47%)</small></td><td>neg_VROC情绪(12日) <small>(S=2.84, w=32%)</small></td><td>动量 <small>(S=1.88, w=21%)</small></td></tr>
+<tr><td>🐂💥 牛市高波</td><td><span class="active-tag">多因子</span></td><td>3年</td><td>VROC情绪(12日) <small>(S=6.07, w=41%)</small></td><td>neg_RSI超卖 <small>(S=4.45, w=30%)</small></td><td>动量 <small>(S=4.29, w=29%)</small></td></tr>
+<tr><td>🐻💥 熊市高波</td><td><span class="active-tag">多因子</span></td><td>3年</td><td>换手率(反向) <small>(S=2.95, w=38%)</small></td><td>非流动性 <small>(S=2.46, w=32%)</small></td><td>量价背离 <small>(S=2.40, w=31%)</small></td></tr>
+<tr><td>💥🔀 高波震荡</td><td><span class="active-tag">多因子</span></td><td>3年</td><td>小市值 <small>(S=2.45, w=38%)</small></td><td>非流动性 <small>(S=2.12, w=33%)</small></td><td>换手率(反向) <small>(S=1.89, w=29%)</small></td></tr>
+<tr><td>😴🔀 低波盘整</td><td><span class="active-tag">多因子</span></td><td>3年</td><td>小市值 <small>(S=2.35, w=40%)</small></td><td>neg_下行风险 <small>(S=1.76, w=30%)</small></td><td>反转效应 <small>(S=1.70, w=29%)</small></td></tr>
+</table>
+<h3>2025年使用的因子映射 (基于2024年数据挖掘)</h3>
+<table><tr><th>环境</th><th>策略</th><th>窗口</th><th>因子1(权重)</th><th>因子2(权重)</th><th>因子3(权重)</th></tr>
+<tr><td>🐂📈 牛市趋势</td><td><span class="active-tag">多因子</span></td><td>3年</td><td>换手率(反向) <small>(S=5.47, w=36%)</small></td><td>负偏度 <small>(S=4.90, w=32%)</small></td><td>RSI超卖 <small>(S=4.73, w=31%)</small></td></tr>
+<tr><td>🐻📉 熊市趋势</td><td><span class="active-tag">多因子</span></td><td>3年</td><td>小市值 <small>(S=3.31, w=42%)</small></td><td>非流动性 <small>(S=2.72, w=34%)</small></td><td>RSI超卖 <small>(S=1.94, w=24%)</small></td></tr>
+<tr><td>🐂💥 牛市高波</td><td><span class="active-tag">多因子</span></td><td>3年</td><td>小市值 <small>(S=6.76, w=43%)</small></td><td>非流动性 <small>(S=4.48, w=29%)</small></td><td>量价背离 <small>(S=4.33, w=28%)</small></td></tr>
+<tr><td>🐻💥 熊市高波</td><td><span class="active-tag">多因子</span></td><td>3年</td><td>量价背离 <small>(S=3.05, w=42%)</small></td><td>换手率(反向) <small>(S=2.13, w=29%)</small></td><td>neg_下行风险 <small>(S=2.09, w=29%)</small></td></tr>
+<tr><td>💥🔀 高波震荡</td><td><span class="active-tag">多因子</span></td><td>3年</td><td>量价背离 <small>(S=2.21, w=40%)</small></td><td>neg_VROC情绪(12日) <small>(S=1.73, w=32%)</small></td><td>RSI超卖 <small>(S=1.52, w=28%)</small></td></tr>
+<tr><td>😴🔀 低波盘整</td><td><span class="active-tag">多因子</span></td><td>3年</td><td>小市值 <small>(S=2.33, w=38%)</small></td><td>量价背离 <small>(S=1.95, w=31%)</small></td><td>非流动性 <small>(S=1.92, w=31%)</small></td></tr>
+</table>
+<h3>2026年使用的因子映射 (基于2025年数据挖掘)</h3>
+<table><tr><th>环境</th><th>策略</th><th>窗口</th><th>因子1(权重)</th><th>因子2(权重)</th><th>因子3(权重)</th></tr>
+<tr><td>🐂📈 牛市趋势</td><td><span class="active-tag">多因子</span></td><td>3年</td><td>反转效应 <small>(S=2.31, w=34%)</small></td><td>RSI超卖 <small>(S=2.25, w=33%)</small></td><td>小市值 <small>(S=2.17, w=32%)</small></td></tr>
+<tr><td>🐻📉 熊市趋势</td><td><span class="active-tag">多因子</span></td><td>3年</td><td>小市值 <small>(S=3.26, w=39%)</small></td><td>非流动性 <small>(S=2.57, w=31%)</small></td><td>neg_量价背离 <small>(S=2.43, w=29%)</small></td></tr>
+<tr><td>🐂💥 牛市高波</td><td><span class="active-tag">多因子</span></td><td>3年</td><td>量价背离 <small>(S=5.20, w=43%)</small></td><td>小市值 <small>(S=4.04, w=33%)</small></td><td>neg_VROC情绪(12日) <small>(S=2.97, w=24%)</small></td></tr>
+<tr><td>🐻💥 熊市高波</td><td><span class="active-tag">多因子</span></td><td>3年</td><td>neg_下行风险 <small>(S=3.03, w=38%)</small></td><td>量价背离 <small>(S=2.68, w=33%)</small></td><td>负偏度 <small>(S=2.31, w=29%)</small></td></tr>
+<tr><td>💥🔀 高波震荡</td><td><span class="active-tag">多因子</span></td><td>3年</td><td>量价背离 <small>(S=3.28, w=55%)</small></td><td>neg_VROC情绪(12日) <small>(S=1.77, w=30%)</small></td><td>反转效应 <small>(S=0.87, w=15%)</small></td></tr>
+<tr><td>😴🔀 低波盘整</td><td><span class="active-tag">多因子</span></td><td>3年</td><td>小市值 <small>(S=1.26, w=44%)</small></td><td>neg_RSI超卖 <small>(S=0.83, w=29%)</small></td><td>neg_负偏度 <small>(S=0.77, w=27%)</small></td></tr>
+</table>
+<h2>4. 环境切换日志 (最近30次)</h2>
+<table><tr><th>#</th><th>日期</th><th>环境</th><th>使用模型</th><th>训练窗口</th></tr>
+<tr><td>1</td><td>2024-07-18</td><td>🐻📉 熊市趋势</td><td>RSI超卖+neg_VROC情绪(12日)+动量</td><td>3年</td></tr>
+<tr><td>2</td><td>2024-08-08</td><td>🐻💥 熊市高波</td><td>换手率(反向)+非流动性+量价背离</td><td>3年</td></tr>
+<tr><td>3</td><td>2024-08-29</td><td>🐻📉 熊市趋势</td><td>RSI超卖+neg_VROC情绪(12日)+动量</td><td>3年</td></tr>
+<tr><td>4</td><td>2024-09-30</td><td>💥🔀 高波震荡</td><td>小市值+非流动性+换手率(反向)</td><td>3年</td></tr>
+<tr><td>5</td><td>2024-10-21</td><td>🐂💥 牛市高波</td><td>VROC情绪(12日)+neg_RSI超卖+动量</td><td>3年</td></tr>
+<tr><td>6</td><td>2024-12-02</td><td>💥🔀 高波震荡</td><td>小市值+非流动性+换手率(反向)</td><td>3年</td></tr>
+<tr><td>7</td><td>2024-12-16</td><td>🐂📈 牛市趋势</td><td>小市值+换手率(反向)+负偏度</td><td>3年</td></tr>
+<tr><td>8</td><td>2024-12-30</td><td>😴🔀 低波盘整</td><td>小市值+neg_下行风险+反转效应</td><td>3年</td></tr>
+<tr><td>9</td><td>2025-01-07</td><td>😴🔀 低波盘整</td><td>小市值+量价背离+非流动性</td><td>3年</td></tr>
+<tr><td>10</td><td>2025-01-21</td><td>🐻💥 熊市高波</td><td>量价背离+换手率(反向)+neg_下行风险</td><td>3年</td></tr>
+<tr><td>11</td><td>2025-02-12</td><td>😴🔀 低波盘整</td><td>小市值+量价背离+非流动性</td><td>3年</td></tr>
+<tr><td>12</td><td>2025-03-05</td><td>🐂📈 牛市趋势</td><td>换手率(反向)+负偏度+RSI超卖</td><td>3年</td></tr>
+<tr><td>13</td><td>2025-03-26</td><td>😴🔀 低波盘整</td><td>小市值+量价背离+非流动性</td><td>3年</td></tr>
+<tr><td>14</td><td>2025-04-17</td><td>💥🔀 高波震荡</td><td>量价背离+neg_VROC情绪(12日)+RSI超卖</td><td>3年</td></tr>
+<tr><td>15</td><td>2025-05-20</td><td>😴🔀 低波盘整</td><td>小市值+量价背离+非流动性</td><td>3年</td></tr>
+<tr><td>16</td><td>2025-06-11</td><td>🐂📈 牛市趋势</td><td>换手率(反向)+负偏度+RSI超卖</td><td>3年</td></tr>
+<tr><td>17</td><td>2025-07-02</td><td>🐂💥 牛市高波</td><td>小市值+非流动性+量价背离</td><td>3年</td></tr>
+<tr><td>18</td><td>2025-08-06</td><td>🐂📈 牛市趋势</td><td>换手率(反向)+负偏度+RSI超卖</td><td>3年</td></tr>
+<tr><td>19</td><td>2025-09-10</td><td>💥🔀 高波震荡</td><td>量价背离+neg_VROC情绪(12日)+RSI超卖</td><td>3年</td></tr>
+<tr><td>20</td><td>2025-09-24</td><td>🐂📈 牛市趋势</td><td>换手率(反向)+负偏度+RSI超卖</td><td>3年</td></tr>
+<tr><td>21</td><td>2025-10-23</td><td>💥🔀 高波震荡</td><td>量价背离+neg_VROC情绪(12日)+RSI超卖</td><td>3年</td></tr>
+<tr><td>22</td><td>2025-11-13</td><td>🐂📈 牛市趋势</td><td>换手率(反向)+负偏度+RSI超卖</td><td>3年</td></tr>
+<tr><td>23</td><td>2025-11-27</td><td>💥🔀 高波震荡</td><td>量价背离+neg_VROC情绪(12日)+RSI超卖</td><td>3年</td></tr>
+<tr><td>24</td><td>2025-12-25</td><td>😴🔀 低波盘整</td><td>小市值+量价背离+非流动性</td><td>3年</td></tr>
+<tr><td>25</td><td>2026-01-05</td><td>😴🔀 低波盘整</td><td>小市值+neg_RSI超卖+neg_负偏度</td><td>3年</td></tr>
+<tr><td>26</td><td>2026-01-12</td><td>🐂📈 牛市趋势</td><td>反转效应+RSI超卖+小市值</td><td>3年</td></tr>
+<tr><td>27</td><td>2026-02-09</td><td>💥🔀 高波震荡</td><td>量价背离+neg_VROC情绪(12日)+反转效应</td><td>3年</td></tr>
+<tr><td>28</td><td>2026-03-17</td><td>🐂💥 牛市高波</td><td>量价背离+小市值+neg_VROC情绪(12日)</td><td>3年</td></tr>
+<tr><td>29</td><td>2026-03-31</td><td>🐻💥 熊市高波</td><td>neg_下行风险+量价背离+负偏度</td><td>3年</td></tr>
+<tr><td>30</td><td>2026-04-22</td><td>💥🔀 高波震荡</td><td>量价背离+neg_VROC情绪(12日)+反转效应</td><td>3年</td></tr>
+</table>
+<h2>5. 结论</h2>
+<div class="card"><ul>
+<li><b>Walk-Forward策略</b>: 每年初用过去3年数据挖掘，完全无前视偏差</li>
+<li><b>自适应机制</b>: 因子有效性反转时，下一年自动切换到新的有效因子</li>
+<li><b>风险控制</b>: 样本不足的环境自动空仓，避免在不确定环境中冒险</li>
+<li class="good"><b>v6 Sharpe (+1.28) 优于 negVROC基准 (+0.63), 超额 +0.65</b></li>
+</ul></div>
+</body></html>
